@@ -97,13 +97,13 @@ A `scripts/prerender.mjs` a `vite build` után lefuttat egy SSR-fordítást (`sr
 
 ### Edzéstervező (`src/lib/plannerEngine.ts` + `src/stores/plannerStore.ts`)
 - Összesíti a heti alkalmakat, perceket, érintett sportágakat és napi megoszlást.
-- A `detectPlanConflicts` automatikusan figyelmeztet, ha két kiválasztott edzés azonos napon időben átfedi egymást.
-- A `generateIcsCalendar` RFC 5545 formátumú `.ics` naptárfájlt állít elő `[APEX DEMO]` megjelöléssel.
+- A `detectPlanConflicts` automatikusan figyelmeztet, ha két kiválasztott edzés ugyanazon a naptári napon időben átfedi egymást.
+- A `generateIcsCalendar` RFC 5545 formátumú `.ics` naptárfájlt állít elő `[APEX DEMO]` megjelöléssel, 75 oktettes sorhajtással és CRLF sorvégződésekkel.
 - A LocalStorage mentés opcionális, és kizárólag edzésazonosítókat valamint nézetbeállításokat tárol.
 
 ### Bérletajánlási algoritmus (`src/lib/membershipEngine.ts`)
 - Külső AI nélkül, teljesen determinisztikus szabályok alapján értékel.
-- A havi becsült alkalomszám képlete: `heti gyakoriság × 4,33` kerekítve (`variable`: `2`, `1x`: `4`, `2x`: `9`, `3x`: `13`, `4plus`: `17` alkalom/hó).
+- A havi becsült alkalomszám képlete: `heti gyakoriság × 4,33` kerekítve (`variable`: `2`, `1x`: `4`, `2x`: `9`, `3x`: `13` alkalom/hó; `4plus`: 4–7 pontos heti alkalom megadásával 17–30 alkalom/hó).
 - Előnyben részesíti a legolcsóbb olyan csomagot, amely minden kiválasztott sportágot, havi alkalomszámot és költségkeretet teljesít (nem tolja automatikusan előre a drágább bérletet).
 - Korlátlan bérleteknél szigorúan `null` értéket ad alkalmonkénti költségként. Ha egyetlen csomag sem teljesíti az összes feltételt, `noExactMatch: true` jelzéssel mutatja a legközelebbi alternatívákat.
 
@@ -146,6 +146,8 @@ npm run build          # Production build + statikus prerender (dist/)
 npx playwright install chromium
 npm run test:e2e       # Playwright E2E és axe-core akadálymentességi tesztek
 ```
+
+A legutóbbi Lighthouse 13.6.0 mérés, a kapott pontszámok és a következő optimalizálási lépések a [docs/LIGHTHOUSE.md](docs/LIGHTHOUSE.md) fájlban találhatók.
 
 ### Ingyenes deploy Vercelre vagy Netlifyra
 A repository tartalmazza a `vercel.json` és `netlify.toml` fájlokat.
