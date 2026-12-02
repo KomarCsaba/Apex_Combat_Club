@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --color-apex-bg: #0B0D0C;
+  --color-apex-surface: #171A18;
+  --color-apex-light: #F1F3EE;
+  --color-apex-text: #F5F7F2;
+  --color-apex-dark: #101210;
+  --color-apex-lime: #C6F432;
+  --color-apex-muted: #929991;
+  --color-apex-border: #303630;
+
+  --font-display: "Barlow Condensed", "Oswald", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #0B0D0C;
+    color: #F5F7F2;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: #0B0D0C;
+    color: #F5F7F2;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid #C6F432;
+    outline-offset: 3px;
+  }
+}
+
+/* Sportmárka-ihletésű diagonális vágások és textúrák */
+.clip-chamfer {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+
+.clip-chamfer-lg {
+  clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%);
+}
+
+.clip-diagonal-band {
+  clip-path: polygon(0 28px, 100% 0, 100% calc(100% - 28px), 0 100%);
+}
+
+/* Finom tatami / gumipadló textúra */
+.bg-mat-texture {
+  background-image:
+    radial-gradient(rgba(198, 244, 50, 0.06) 1px, transparent 1px),
+    linear-gradient(to right, rgba(48, 54, 48, 0.28) 1px, transparent 1px);
+  background-size: 24px 24px, 72px 72px;
+}
+
+.bg-light-grid {
+  background-image: linear-gradient(to right, rgba(16, 18, 16, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 18, 16, 0.06) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Egységes nagy kontrasztú sportfotó-kezelés */
+.photo-editorial {
+  filter: grayscale(100%) contrast(1.12) brightness(0.95);
+}
+
+/* Folyamatos mozgó sportági szalag */
+@keyframes apex-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-apex-marquee {
+  display: flex;
+  width: max-content;
+  animation: apex-marquee 32s linear infinite;
+}
+
+.animate-apex-marquee[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-apex-marquee {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+}
