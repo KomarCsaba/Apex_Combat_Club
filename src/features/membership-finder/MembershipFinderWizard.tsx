@@ -27,6 +27,7 @@ export function MembershipFinderWizard() {
   const [goal, setGoal] = useState<FitnessGoal>('technique');
   const [disciplineIds, setDisciplineIds] = useState<string[]>(['boxing']);
   const [frequency, setFrequency] = useState<WeeklyFrequency>('2x');
+  const [weeklySessions, setWeeklySessions] = useState(4);
   const [hasBudgetLimit, setHasBudgetLimit] = useState(false);
   const [budgetSlider, setBudgetSlider] = useState(28000);
 
@@ -43,11 +44,12 @@ export function MembershipFinderWizard() {
           goal,
           disciplineIds,
           frequency,
+          weeklySessions: frequency === '4plus' ? weeklySessions : undefined,
           monthlyBudgetHuf: hasBudgetLimit ? budgetSlider : null,
         },
         MEMBERSHIPS
       ),
-    [goal, disciplineIds, frequency, hasBudgetLimit, budgetSlider]
+    [goal, disciplineIds, frequency, weeklySessions, hasBudgetLimit, budgetSlider]
   );
 
   const matchingClasses = useMemo(() => {
@@ -63,6 +65,7 @@ export function MembershipFinderWizard() {
     setGoal('technique');
     setDisciplineIds(['boxing']);
     setFrequency('2x');
+    setWeeklySessions(4);
     setHasBudgetLimit(false);
     setBudgetSlider(28000);
   };
@@ -196,6 +199,37 @@ export function MembershipFinderWizard() {
               );
             })}
           </div>
+
+          {frequency === '4plus' && (
+            <div className="border border-[#303630] bg-[#0B0D0C] p-4 space-y-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#C6F432]">
+                  {t('finder.weeklySessionsLabel')}
+                </p>
+                <p className="mt-1 text-[11px] text-[#929991]">
+                  {t('finder.weeklySessionsHint')}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[4, 5, 6, 7].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setWeeklySessions(count)}
+                    aria-pressed={weeklySessions === count}
+                    data-testid={`finder-weekly-sessions-${count}`}
+                    className={`min-w-12 border px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                      weeklySessions === count
+                        ? 'border-[#C6F432] bg-[#C6F432] text-[#101210]'
+                        : 'border-[#303630] bg-[#0B0D0C] text-[#F5F7F2] hover:border-[#C6F432]'
+                    }`}
+                  >
+                    {count}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -13,9 +13,22 @@ import type {
  * - '1x' -> kerekítve 1 * 4.33 = 4 alkalom/hó
  * - '2x' -> kerekítve 2 * 4.33 = 9 alkalom/hó
  * - '3x' -> kerekítve 3 * 4.33 = 13 alkalom/hó
- * - '4plus' -> kerekítve 4 * 4.33 = 17 alkalom/hó
+ * - '4plus' -> alapértelmezésben 4 * 4.33 = 17 alkalom/hó; opcionális
+ *   `weeklySessions` értékkel (4–7) pontosítható a tényleges heti számra.
  */
-export function estimateMonthlySessions(frequency: WeeklyFrequency): number {
+export function estimateMonthlySessions(
+  frequency: WeeklyFrequency,
+  weeklySessions?: number
+): number {
+  if (
+    frequency === '4plus' &&
+    weeklySessions !== undefined &&
+    Number.isFinite(weeklySessions)
+  ) {
+    const clamped = Math.min(7, Math.max(4, Math.round(weeklySessions)));
+    return Math.round(clamped * WEEKS_PER_MONTH_FACTOR);
+  }
+
   switch (frequency) {
     case 'variable':
       return 2;
@@ -40,7 +53,10 @@ export function recommendMembership(
   input: MembershipFinderInput,
   memberships: Membership[]
 ): MembershipRecommendation {
-  const estimatedMonthlySessions = estimateMonthlySessions(input.frequency);
+  const estimatedMonthlySessions = estimateMonthlySessions(
+    input.frequency,
+    input.weeklySessions
+  );
   const dropInPlan = memberships.find((m) => m.billingPeriod === 'single');
   const dropInPrice = dropInPlan?.priceHuf ?? 4500;
 
@@ -190,13 +206,20 @@ export function recommendMembership(
       b.score - a.score || a.estimatedMonthlyCostHuf - b.estimatedMonthlyCostHuf
   );
 
-  const exactMatches = sorted.filter(
-    (p) =>
-      p.coversAllDisciplines &&
-      p.meetsSessionVolume &&
-      p.fitsBudget &&
-      (input.goal !== 'competition' || p.membership.id === 'performance')
-  );
+  const exactMatches = sorted
+    .filter(
+      (p) =>
+        p.coversAllDisciplines &&
+        p.meetsSessionVolume &&
+        p.fitsBudget &&
+        (input.goal !== 'competition' || p.membership.id === 'performance')
+    )
+    // A dokumentált ígéret a legolcsóbb, minden feltételt teljesítő csomag.
+    // A bónuszpontok csak azonos költség esetén dönthetnek az elsőbbségről.
+    .sort(
+      (a, b) =>
+        a.estimatedMonthlyCostHuf - b.estimatedMonthlyCostHuf || b.score - a.score
+    );
 
   const noExactMatch = exactMatches.length === 0;
   const primary = exactMatches[0] ?? null;
@@ -210,8 +233,8 @@ export function recommendMembership(
     alternatives,
     estimatedMonthlySessions,
     methodologyNote: {
-      hu: `A havi alkalomszámot a heti gyakoriság × ${WEEKS_PER_MONTH_FACTOR} (átlagos hetek száma egy hónapban) képlettel, kerekítve számítjuk (változó ritmusnál: 2 alkalom/hó). Korlátlan bérleteknél nem jelenítünk meg fix alkalmonkénti árat.`,
-      en: `Monthly volume is calculated as weekly frequency × ${WEEKS_PER_MONTH_FACTOR} average weeks/month rounded to the nearest integer (2 sessions/month for variable cadence). Unlimited plans omit fixed per-session pricing.`,
+      hu: `A havi alkalomszámot a heti gyakoriság × ${WEEKS_PER_MONTH_FACTOR} (átlagos hetek száma egy hónapban) képlettel, kerekítve számítjuk (változó ritmusnál: 2 alkalom/hó; heti 4+ alkalomnál a megadott heti számot használjuk). A nyertes csomagot az összes feltételt teljesítők közül elsődlegesen a legalacsonyabb becsült havi összköltség alapján választjuk. Korlátlan bérleteknél nem jelenítünk meg fix alkalmonkénti árat.`,
+      en: `Monthly volume is calculated as weekly frequency × ${WEEKS_PER_MONTH_FACTOR} average weeks/month rounded to the nearest integer (2 sessions/month for variable cadence; for 4+ sessions/week the selected weekly count is used). The winning plan is chosen primarily by the lowest estimated total monthly cost among all plans that satisfy every condition. Unlimited plans omit fixed per-session pricing.`,
     },
     noExactMatch,
     noExactMatchReason: noExactMatch

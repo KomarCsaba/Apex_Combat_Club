@@ -300,6 +300,9 @@ export const en: typeof hu = {
       '4plus': '4+ sessions per week (~17.3+ / month)',
       variable: 'Variable schedule (~2 / month)',
     },
+    weeklySessionsLabel: 'Exact weekly sessions (4+)',
+    weeklySessionsHint:
+      'The monthly estimate and membership cost follow this weekly count (4–7 sessions).',
     budgetNoLimit: 'No specific budget limit',
     budgetLimitLabel: 'Maximum monthly budget: {{amount}} HUF',
     primaryMatch: 'Best Fitting Demonstration Plan',

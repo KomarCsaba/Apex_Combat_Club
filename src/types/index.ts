@@ -180,6 +180,8 @@ export interface MembershipFinderInput {
   goal: FitnessGoal;
   disciplineIds: string[];
   frequency: WeeklyFrequency;
+  /** Heti 4+ gyakoriságnál opcionális pontosítás (4–7 alkalom/hét). */
+  weeklySessions?: number;
   monthlyBudgetHuf: number | null;
 }
 

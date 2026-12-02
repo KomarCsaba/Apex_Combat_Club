@@ -1,5 +1,5 @@
 import { formatInTimeZone } from 'date-fns-tz';
-import { SITE_CONFIG } from '../config/site';
+import { SITE_CONFIG, WEEKS_PER_MONTH_FACTOR } from '../config/site';
 import { parseTimeToMinutes } from './scheduleEngine';
 import type { ClassOccurrence, Locale, Membership } from '../types';
 
@@ -28,7 +28,9 @@ export function detectPlanConflicts(selected: ClassOccurrence[]): PlanConflict[]
     for (let j = i + 1; j < active.length; j++) {
       const a = active[i]!;
       const b = active[j]!;
-      if (a.dayOfWeek !== b.dayOfWeek && a.date !== b.date) continue;
+      // Csak azonos naptári napon lehet valódi időütközés; a hét napja önmagában
+      // nem elég, mert két különböző hét azonos hétköznapjai nem ütköznek.
+      if (a.date !== b.date) continue;
       const aStart = parseTimeToMinutes(a.startTime);
       const aEnd = parseTimeToMinutes(a.endTime);
       const bStart = parseTimeToMinutes(b.startTime);
@@ -60,7 +62,7 @@ export function summarizePlan(
   }
 
   const conflicts = detectPlanConflicts(active);
-  const estimatedMonthlySessions = Math.round(totalSessions * 4.33);
+  const estimatedMonthlySessions = Math.round(totalSessions * WEEKS_PER_MONTH_FACTOR);
 
   const compatibleMemberships = memberships.filter((m) => {
     const coversDisciplines = disciplineIds.every((id) => m.disciplineIds.includes(id));
@@ -87,6 +89,36 @@ function escapeIcsText(text: string): string {
     .replace(/\n/g, '\\n')
     .replace(/,/g, '\\,')
     .replace(/;/g, '\\;');
+}
+
+const ICS_MAX_LINE_OCTETS = 75;
+const utf8Encoder = new TextEncoder();
+
+/**
+ * RFC 5545 3.1 szerinti sortördelés: legfeljebb 75 oktett hosszú fizikai sorok,
+ * a folytatósorokat egy szóköz vezeti be. A UTF-8 karaktereket nem vágjuk szét.
+ */
+function foldIcsLine(line: string): string {
+  const parts: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+
+  for (const char of line) {
+    const charBytes = utf8Encoder.encode(char).length;
+    // A folytatósor kezdő szóköze is beleszámít a 75 oktettes korlátba.
+    const limit =
+      parts.length === 0 ? ICS_MAX_LINE_OCTETS : ICS_MAX_LINE_OCTETS - 1;
+    if (currentBytes + charBytes > limit) {
+      parts.push(current);
+      current = '';
+      currentBytes = 0;
+    }
+    current += char;
+    currentBytes += charBytes;
+  }
+
+  parts.push(current);
+  return parts.join('\r\n ');
 }
 
 /**
@@ -139,5 +171,5 @@ export function generateIcsCalendar(
   }
 
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
 }

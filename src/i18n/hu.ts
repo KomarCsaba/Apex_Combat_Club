@@ -298,6 +298,9 @@ export const hu = {
       '4plus': 'Hetente 4+ alkalom (~17,3+ alkalom/hó)',
       variable: 'Változó gyakoriság (~2 alkalom/hó)',
     },
+    weeklySessionsLabel: 'Pontos heti alkalomszám (4+)',
+    weeklySessionsHint:
+      'A havi becslés és a bérletköltség ehhez a heti számhoz igazodik (4–7 alkalom).',
     budgetNoLimit: 'Nincs meghatározott havi keret',
     budgetLimitLabel: 'Maximum havi keret: {{amount}} Ft',
     primaryMatch: 'Legjobban illeszkedő demonstrációs bérlet',

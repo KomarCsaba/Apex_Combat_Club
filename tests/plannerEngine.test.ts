@@ -7,6 +7,8 @@ import {
 } from '../src/lib/plannerEngine';
 import { generateWeekOccurrences } from '../src/lib/scheduleEngine';
 
+const utf8Encoder = new TextEncoder();
+
 describe('plannerEngine', () => {
   it('detects overlapping classes in the personal plan', () => {
     const occs = generateWeekOccurrences('2026-11-30', RECURRING_CLASSES, SCHEDULE_EXCEPTIONS);
@@ -18,6 +20,33 @@ describe('plannerEngine', () => {
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0]?.a.occurrenceId).toBe(monA.occurrenceId);
     expect(conflicts[0]?.b.occurrenceId).toBe(monB.occurrenceId);
+  });
+
+  it('does not treat overlapping times on different dates as conflicts', () => {
+    const currentWeek = generateWeekOccurrences('2026-11-30', RECURRING_CLASSES, []);
+    const nextWeek = generateWeekOccurrences('2026-12-07', RECURRING_CLASSES, []);
+    const currentMonday = currentWeek.find(
+      (occurrence) => occurrence.occurrenceId === '2026-11-30__mon-1730-boxing'
+    )!;
+    const nextMonday = nextWeek.find(
+      (occurrence) => occurrence.occurrenceId === '2026-12-07__mon-1730-boxing'
+    )!;
+
+    expect(nextMonday.date).not.toBe(currentMonday.date);
+    expect(detectPlanConflicts([currentMonday, nextMonday])).toEqual([]);
+  });
+
+  it('folds ICS lines and terminates the calendar with CRLF', () => {
+    const occs = generateWeekOccurrences('2026-11-30', RECURRING_CLASSES, []);
+    const box = occs.find((occurrence) => occurrence.recurringClassId === 'mon-1730-boxing')!;
+    const ics = generateIcsCalendar([box], 'hu');
+
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    expect(ics).not.toMatch(/(?<!\r)\n/);
+    expect(ics.replace(/\r\n /g, '').split('\r\n').filter(Boolean)).toHaveLength(15);
+    for (const line of ics.replace(/\r\n$/, '').split('\r\n')) {
+      expect(utf8Encoder.encode(line).byteLength).toBeLessThanOrEqual(75);
+    }
   });
 
   it('summarizes total minutes, disciplines, compatible memberships, and exports .ics demo events', () => {

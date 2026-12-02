@@ -4,6 +4,27 @@ import {
   estimateMonthlySessions,
   recommendMembership,
 } from '../src/lib/membershipEngine';
+import type { Membership } from '../src/types';
+
+function makeUnlimitedMembership(
+  id: string,
+  priceHuf: number,
+  disciplineIds: string[]
+): Membership {
+  return {
+    id,
+    code: id,
+    name: { hu: id, en: id },
+    tagline: { hu: id, en: id },
+    priceHuf,
+    billingPeriod: 'monthly',
+    validityDays: 30,
+    monthlyLimit: null,
+    disciplineIds,
+    extras: { hu: [], en: [] },
+    restrictions: { hu: [], en: [] },
+  };
+}
 
 describe('membershipEngine', () => {
   it('computes documented monthly session counts accurately', () => {
@@ -12,6 +33,18 @@ describe('membershipEngine', () => {
     expect(estimateMonthlySessions('2x')).toBe(9);
     expect(estimateMonthlySessions('3x')).toBe(13);
     expect(estimateMonthlySessions('4plus')).toBe(17);
+  });
+
+  it('refines 4+ weekly volume with the selected weekly session count', () => {
+    expect(estimateMonthlySessions('4plus', 4)).toBe(17);
+    expect(estimateMonthlySessions('4plus', 5)).toBe(22);
+    expect(estimateMonthlySessions('4plus', 6)).toBe(26);
+    expect(estimateMonthlySessions('4plus', 7)).toBe(30);
+    // A tartományon kívüli értékeket a 4–7 sávba szorítjuk.
+    expect(estimateMonthlySessions('4plus', 2)).toBe(17);
+    expect(estimateMonthlySessions('4plus', 12)).toBe(30);
+    // Más gyakoriságoknál a plusz paraméter nem módosítja a becslést.
+    expect(estimateMonthlySessions('2x', 6)).toBe(9);
   });
 
   it('recommends Drop-In for variable frequency trying a new sport without preferring pricier plans', () => {
@@ -103,6 +136,26 @@ describe('membershipEngine', () => {
     expect(res.primary?.membership.id).toBe(dropIn!.id);
     expect(res.primary?.meetsSessionVolume).toBe(true);
     expect(res.primary?.estimatedMonthlyCostHuf).toBe(dropIn!.priceHuf * 17);
+  });
+
+  it('picks the cheapest fully matching plan over a higher-bonus, pricier tier', () => {
+    const cheap = makeUnlimitedMembership('basic', 20000, ['boxing']);
+    // A 'striking' azonosító célzott bónuszpontot kap, de drágább.
+    const pricier = makeUnlimitedMembership('striking', 30000, ['boxing']);
+
+    const res = recommendMembership(
+      {
+        goal: 'technique',
+        disciplineIds: ['boxing'],
+        frequency: '1x',
+        monthlyBudgetHuf: null,
+      },
+      [pricier, cheap]
+    );
+
+    expect(res.noExactMatch).toBe(false);
+    expect(res.primary?.membership.id).toBe('basic');
+    expect(res.primary?.estimatedMonthlyCostHuf).toBe(20000);
   });
 
   it('signals noExactMatch clearly when budget cannot cover volume and scope', () => {
