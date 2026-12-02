@@ -1,6 +1,7 @@
 import type { ImageAssetMeta } from '../types';
 
-// Helyileg optimalizált (AVIF + WebP, 640px és 1280px) sportfotó-metaadatok és források.
+// Helyileg optimalizált (AVIF + WebP, 640px és 1280px) sportfotó-metaadatok,
+// valamint a fiktív edzők bináris fájl nélküli monogram-placeholderei.
 export const IMAGE_ASSETS: Record<string, ImageAssetMeta> = {
   "hero-athlete": {
     "id": "hero-athlete",
@@ -67,6 +68,7 @@ export const IMAGE_ASSETS: Record<string, ImageAssetMeta> = {
     "width": 1280,
     "height": 720,
     "aspectRatio": "16:9",
+    "kind": "generated",
     "sourceLabel": "APEX AI Studio Generation",
     "sourceUrl": "Generated locally for APEX Combat Club portfolio",
     "license": "GENERATED ORIGINAL PROJECT ASSET",
@@ -201,114 +203,130 @@ export const IMAGE_ASSETS: Record<string, ImageAssetMeta> = {
   "coach-bence-kardos": {
     "id": "coach-bence-kardos",
     "alt": {
-      "hu": "Kardos Bence, az APEX vezető állóharc-edzőjének fekete-fehér edzőtermi portréja",
-      "en": "Monochrome gym portrait of Head Striking Coach Bence Kardos"
+      "hu": "Kardos Bence fiktív vezető állóharc-edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Head Striking Coach Bence Kardos"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/61765479@N08/9501240732",
-    "license": "CC0",
-    "author": "AMISOM Public Information"
+    "kind": "monogram",
+    "initials": "KB",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-reka-szabo": {
     "id": "coach-reka-szabo",
     "alt": {
-      "hu": "Szabó Réka Muay Thai és Kick-box edző portréja kesztyűben",
-      "en": "Portrait of Muay Thai & Kickboxing Coach Réka Szabó in boxing gloves"
+      "hu": "Szabó Réka fiktív Muay Thai és Kick-box edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Muay Thai & Kickboxing Coach Réka Szabó"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/82714141@N00/52512521509",
-    "license": "BY-SA",
-    "author": "dorsetbays"
+    "kind": "monogram",
+    "initials": "SR",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-diego-silva": {
     "id": "coach-diego-silva",
     "alt": {
-      "hu": "Diego Silva BJJ és földharc szakmai vezető tatamiportréja gi-ben",
-      "en": "Mat portrait of BJJ & Ground Program Lead Diego Silva in his gi"
+      "hu": "Diego Silva fiktív BJJ és földharc szakmai vezető monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional BJJ & Ground Program Lead Diego Silva"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/184367221@N07/48711945957",
-    "license": "BY",
-    "author": "attacktheback"
+    "kind": "monogram",
+    "initials": "DS",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-zsombor-toth": {
     "id": "coach-zsombor-toth",
     "alt": {
-      "hu": "Tóth Zsombor birkózás és No-Gi edző portréja a szőnyegen",
-      "en": "Portrait of Wrestling & No-Gi Coach Zsombor Tóth on the mat"
+      "hu": "Tóth Zsombor fiktív birkózás és No-Gi edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Wrestling & No-Gi Coach Zsombor Tóth"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/14913305@N00/8522888539",
-    "license": "BY-SA",
-    "author": "Chris Hunkeler"
+    "kind": "monogram",
+    "initials": "TZ",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-noemi-horvath": {
     "id": "coach-noemi-horvath",
     "alt": {
-      "hu": "Horváth Noémi erőnléti edző súlyzós edzés közbeni portréja",
-      "en": "Portrait of Strength & Conditioning Coach Noémi Horváth performing overhead barbell work"
+      "hu": "Horváth Noémi fiktív erőnléti edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Strength & Conditioning Coach Noémi Horváth"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/37129284@N02/3896838102",
-    "license": "BY",
-    "author": "greg westfall."
+    "kind": "monogram",
+    "initials": "HN",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-adam-farkas": {
     "id": "coach-adam-farkas",
     "alt": {
-      "hu": "Farkas Ádám MMA edző bemelegítés közbeni sportos portréja",
-      "en": "Athletic portrait of MMA Coach Ádám Farkas during mobility prep"
+      "hu": "Farkas Ádám fiktív MMA edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional MMA Coach Ádám Farkas"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "stocksnap",
-    "sourceUrl": "https://stocksnap.io/photo/male-fitness-XLGET53CAN",
-    "license": "CC0",
-    "author": "Direct Media"
+    "kind": "monogram",
+    "initials": "FA",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-levente-molnar": {
     "id": "coach-levente-molnar",
     "alt": {
-      "hu": "Molnár Levente ökölvívó-edző koncentrált stúdióportréja",
-      "en": "Focused studio portrait of Boxing Fundamentals Coach Levente Molnár"
+      "hu": "Molnár Levente fiktív ökölvívó-edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Boxing Fundamentals Coach Levente Molnár"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "wikimedia",
-    "sourceUrl": "https://commons.wikimedia.org/w/index.php?curid=113835280",
-    "license": "CC0",
-    "author": "Elisa Frediani"
+    "kind": "monogram",
+    "initials": "ML",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "coach-hana-kovacs": {
     "id": "coach-hana-kovacs",
     "alt": {
-      "hu": "Kovács Hana kezdő program és kick-box edző edzőtermi portréja",
-      "en": "Gym portrait of Onboarding & Kickboxing Coach Hana Kovács"
+      "hu": "Kovács Hana fiktív kezdő program és kick-box edző monogramos helyőrző portréja",
+      "en": "Generated monogram placeholder portrait for fictional Onboarding & Kickboxing Coach Hana Kovács"
     },
     "width": 960,
     "height": 1280,
     "aspectRatio": "3:4",
-    "sourceLabel": "flickr",
-    "sourceUrl": "https://www.flickr.com/photos/30783433@N06/11001159383",
-    "license": "BY-SA",
-    "author": "sufw"
+    "kind": "monogram",
+    "initials": "KH",
+    "sourceLabel": "Generated monogram",
+    "sourceUrl": "Generated locally for APEX Combat Club portfolio",
+    "license": "GENERATED ORIGINAL PROJECT ASSET",
+    "author": "APEX Design System"
   },
   "facility-striking-zone": {
     "id": "facility-striking-zone",

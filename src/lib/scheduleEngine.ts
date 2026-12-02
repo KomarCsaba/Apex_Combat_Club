@@ -1,4 +1,4 @@
-import { addDays, format } from 'date-fns';
+import { addDays, format, isValid, parseISO } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz';
 import { SITE_CONFIG } from '../config/site';
 import type {
@@ -95,6 +95,19 @@ export function getWeekDates(weekStartIso: string): string[] {
   });
 }
 
+/** Hétfői ISO dátum eltolása egész hetekkel (negatív értékkel visszafelé). */
+export function shiftWeekStartIso(weekStartIso: string, weeks: number): string {
+  const base = fromZonedTime(`${weekStartIso} 12:00:00`, TZ);
+  const zoned = toZonedTime(base, TZ);
+  return format(addDays(zoned, weeks * 7), 'yyyy-MM-dd');
+}
+
+/** Tetszőleges érvényes ISO dátumból az adott hét hétfői dátumát adja vissza. */
+export function normalizeWeekStartIso(dateIso: string): string {
+  const base = fromZonedTime(`${dateIso} 12:00:00`, TZ);
+  return getWeekStartBudapest(base, 0);
+}
+
 /** Napszak-besorolás az órarendi szűréshez. */
 export function classifyTimeOfDay(dayOfWeek: DayOfWeek, startTime: string): TimeOfDay {
   if (dayOfWeek === 'saturday' || dayOfWeek === 'sunday') {
@@ -108,139 +121,294 @@ export function classifyTimeOfDay(dayOfWeek: DayOfWeek, startTime: string): Time
 }
 
 /**
- * Egy adott hét összes órarendi eseményének előállítása az ismétlődő sablonokból
+ * Egy adott nap órarendi eseményeinek előállítása az ismétlődő sablonokból
  * és a dátumspecifikus kivételekből (elmaradás, helyettesítés, időpontmódosítás, ünnepnap, különedzés).
+ */
+export function generateDayOccurrences(
+  dateIso: string,
+  recurringClasses: RecurringClass[],
+  exceptions: ScheduleException[]
+): ClassOccurrence[] {
+  const dayOfWeek = getBudapestDayOfWeek(dateIso);
+  const dayExceptions = exceptions.filter((exc) => exc.date === dateIso);
+  const holidayExc = dayExceptions.find((exc) => exc.type === 'holiday');
+  const dayClasses = recurringClasses.filter((cls) => cls.dayOfWeek === dayOfWeek);
+  const occurrences: ClassOccurrence[] = [];
+
+  for (const cls of dayClasses) {
+    if (holidayExc) {
+      const duration = calculateDurationMinutes(cls.startTime, cls.endTime);
+      occurrences.push({
+        occurrenceId: `${dateIso}__${cls.id}`,
+        recurringClassId: cls.id,
+        date: dateIso,
+        dayOfWeek,
+        startTime: cls.startTime,
+        endTime: cls.endTime,
+        startTimestampMs: zonedBudapestToUtcMs(dateIso, cls.startTime),
+        endTimestampMs: zonedBudapestToUtcMs(dateIso, cls.endTime),
+        durationMinutes: duration,
+        title: cls.title,
+        disciplineId: cls.disciplineId,
+        coachId: cls.coachId,
+        roomId: cls.roomId,
+        level: cls.level,
+        description: cls.description,
+        trialEligible: false,
+        demoCapacity: 0,
+        status: 'cancelled',
+        statusNote: holidayExc.reason,
+        timeOfDay: classifyTimeOfDay(dayOfWeek, cls.startTime),
+      });
+      continue;
+    }
+
+    const matchingExc = dayExceptions.find((exc) => exc.recurringClassId === cls.id);
+    let startTime = cls.startTime;
+    let endTime = cls.endTime;
+    let coachId = cls.coachId;
+    let originalCoachId: string | undefined;
+    let status: ClassOccurrence['status'] = 'scheduled';
+    const statusNote = matchingExc?.reason;
+    let trialEligible = cls.trialEligible;
+
+    if (matchingExc) {
+      if (matchingExc.type === 'cancelled') {
+        status = 'cancelled';
+        trialEligible = false;
+      } else if (matchingExc.type === 'substitute-coach' && matchingExc.replacementCoachId) {
+        status = 'modified';
+        originalCoachId = cls.coachId;
+        coachId = matchingExc.replacementCoachId;
+      } else if (
+        matchingExc.type === 'time-change' &&
+        matchingExc.newStartTime &&
+        matchingExc.newEndTime
+      ) {
+        status = 'modified';
+        startTime = matchingExc.newStartTime;
+        endTime = matchingExc.newEndTime;
+      }
+    }
+
+    const durationMinutes = calculateDurationMinutes(startTime, endTime);
+    occurrences.push({
+      occurrenceId: `${dateIso}__${cls.id}`,
+      recurringClassId: cls.id,
+      date: dateIso,
+      dayOfWeek,
+      startTime,
+      endTime,
+      startTimestampMs: zonedBudapestToUtcMs(dateIso, startTime),
+      endTimestampMs: zonedBudapestToUtcMs(dateIso, endTime),
+      durationMinutes,
+      title: cls.title,
+      disciplineId: cls.disciplineId,
+      coachId,
+      originalCoachId,
+      roomId: cls.roomId,
+      level: cls.level,
+      description: cls.description,
+      trialEligible,
+      demoCapacity: status === 'cancelled' ? 0 : cls.demoCapacity,
+      status,
+      statusNote,
+      timeOfDay: classifyTimeOfDay(dayOfWeek, startTime),
+    });
+  }
+
+  // Egyszeri különedzések hozzáadása az adott naphoz (hacsak nincs ünnepnap).
+  if (!holidayExc) {
+    for (const exc of dayExceptions) {
+      if (exc.type === 'special-class' && exc.specialClass) {
+        const sp = exc.specialClass;
+        const durationMinutes = calculateDurationMinutes(sp.startTime, sp.endTime);
+        occurrences.push({
+          occurrenceId: `${dateIso}__${sp.id}`,
+          date: dateIso,
+          dayOfWeek,
+          startTime: sp.startTime,
+          endTime: sp.endTime,
+          startTimestampMs: zonedBudapestToUtcMs(dateIso, sp.startTime),
+          endTimestampMs: zonedBudapestToUtcMs(dateIso, sp.endTime),
+          durationMinutes,
+          title: sp.title,
+          disciplineId: sp.disciplineId,
+          coachId: sp.coachId,
+          roomId: sp.roomId,
+          level: sp.level,
+          description: sp.description,
+          trialEligible: sp.trialEligible,
+          demoCapacity: sp.demoCapacity,
+          status: 'special',
+          statusNote: exc.reason,
+          timeOfDay: classifyTimeOfDay(dayOfWeek, sp.startTime),
+        });
+      }
+    }
+  }
+
+  return occurrences.sort((a, b) => a.startTimestampMs - b.startTimestampMs);
+}
+
+/**
+ * Egy adott hét összes órarendi eseményének előállítása a napi generátor segítségével.
  */
 export function generateWeekOccurrences(
   weekStartIso: string,
   recurringClasses: RecurringClass[],
   exceptions: ScheduleException[]
 ): ClassOccurrence[] {
-  const weekDates = getWeekDates(weekStartIso);
-  const occurrences: ClassOccurrence[] = [];
+  const occurrences = getWeekDates(weekStartIso).flatMap((dateIso) =>
+    generateDayOccurrences(dateIso, recurringClasses, exceptions)
+  );
+  return occurrences.sort((a, b) => a.startTimestampMs - b.startTimestampMs);
+}
 
-  for (const dateIso of weekDates) {
-    const dayOfWeek = getBudapestDayOfWeek(dateIso);
-    const dayExceptions = exceptions.filter((exc) => exc.date === dateIso);
-    const holidayExc = dayExceptions.find((exc) => exc.type === 'holiday');
+export interface ScheduleConflict {
+  type: 'coach' | 'room';
+  resourceId: string;
+  /** Csak dátumspecifikus ütközésnél kitöltött ISO dátum. */
+  date?: string;
+  firstOccurrenceId: string;
+  secondOccurrenceId: string;
+  message: string;
+}
 
-    const dayClasses = recurringClasses.filter((cls) => cls.dayOfWeek === dayOfWeek);
+function timesOverlap(a: ClassOccurrence, b: ClassOccurrence): boolean {
+  return (
+    parseTimeToMinutes(a.startTime) < parseTimeToMinutes(b.endTime) &&
+    parseTimeToMinutes(b.startTime) < parseTimeToMinutes(a.endTime)
+  );
+}
 
-    for (const cls of dayClasses) {
-      if (holidayExc) {
-        const duration = calculateDurationMinutes(cls.startTime, cls.endTime);
-        occurrences.push({
-          occurrenceId: `${dateIso}__${cls.id}`,
-          recurringClassId: cls.id,
-          date: dateIso,
-          dayOfWeek,
-          startTime: cls.startTime,
-          endTime: cls.endTime,
-          startTimestampMs: zonedBudapestToUtcMs(dateIso, cls.startTime),
-          endTimestampMs: zonedBudapestToUtcMs(dateIso, cls.endTime),
-          durationMinutes: duration,
-          title: cls.title,
-          disciplineId: cls.disciplineId,
-          coachId: cls.coachId,
-          roomId: cls.roomId,
-          level: cls.level,
-          description: cls.description,
-          trialEligible: false,
-          demoCapacity: 0,
-          status: 'cancelled',
-          statusNote: holidayExc.reason,
-          timeOfDay: classifyTimeOfDay(dayOfWeek, cls.startTime),
-        });
-        continue;
-      }
+/** Dátumfüggetlen azonosító az ismétlődő és a dátumhoz kötött előfordulások összevetéséhez. */
+function stableOccurrenceId(occurrence: ClassOccurrence): string {
+  return (
+    occurrence.recurringClassId ??
+    occurrence.occurrenceId.replace(/^\d{4}-\d{2}-\d{2}__/, '')
+  );
+}
 
-      const matchingExc = dayExceptions.find((exc) => exc.recurringClassId === cls.id);
-      let startTime = cls.startTime;
-      let endTime = cls.endTime;
-      let coachId = cls.coachId;
-      let originalCoachId: string | undefined;
-      let status: ClassOccurrence['status'] = 'scheduled';
-      const statusNote = matchingExc?.reason;
-      let trialEligible = cls.trialEligible;
+function collectOccurrenceConflicts(
+  occurrences: ClassOccurrence[],
+  conflicts: ScheduleConflict[],
+  seen: Set<string>,
+  date?: string
+): void {
+  const active = occurrences.filter((occ) => occ.status !== 'cancelled');
 
-      if (matchingExc) {
-        if (matchingExc.type === 'cancelled') {
-          status = 'cancelled';
-          trialEligible = false;
-        } else if (matchingExc.type === 'substitute-coach' && matchingExc.replacementCoachId) {
-          status = 'modified';
-          originalCoachId = cls.coachId;
-          coachId = matchingExc.replacementCoachId;
-        } else if (
-          matchingExc.type === 'time-change' &&
-          matchingExc.newStartTime &&
-          matchingExc.newEndTime
-        ) {
-          status = 'modified';
-          startTime = matchingExc.newStartTime;
-          endTime = matchingExc.newEndTime;
+  for (let i = 0; i < active.length; i++) {
+    for (let j = i + 1; j < active.length; j++) {
+      const a = active[i]!;
+      const b = active[j]!;
+      if (!timesOverlap(a, b)) continue;
+
+      const ids = [stableOccurrenceId(a), stableOccurrenceId(b)].sort();
+      const pairKey = ids.join('|');
+      const suffix = date ? ` (${date})` : '';
+
+      if (a.coachId === b.coachId) {
+        const key = `coach|${a.coachId}|${pairKey}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          conflicts.push({
+            type: 'coach',
+            resourceId: a.coachId,
+            date,
+            firstOccurrenceId: ids[0]!,
+            secondOccurrenceId: ids[1]!,
+            message: `Edzői időpontütközés (${a.coachId}): ${ids[0]} és ${ids[1]}${suffix}`,
+          });
         }
       }
 
-      const durationMinutes = calculateDurationMinutes(startTime, endTime);
-      occurrences.push({
-        occurrenceId: `${dateIso}__${cls.id}`,
-        recurringClassId: cls.id,
-        date: dateIso,
-        dayOfWeek,
-        startTime,
-        endTime,
-        startTimestampMs: zonedBudapestToUtcMs(dateIso, startTime),
-        endTimestampMs: zonedBudapestToUtcMs(dateIso, endTime),
-        durationMinutes,
-        title: cls.title,
-        disciplineId: cls.disciplineId,
-        coachId,
-        originalCoachId,
-        roomId: cls.roomId,
-        level: cls.level,
-        description: cls.description,
-        trialEligible,
-        demoCapacity: status === 'cancelled' ? 0 : cls.demoCapacity,
-        status,
-        statusNote,
-        timeOfDay: classifyTimeOfDay(dayOfWeek, startTime),
-      });
+      if (a.roomId === b.roomId) {
+        const key = `room|${a.roomId}|${pairKey}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          conflicts.push({
+            type: 'room',
+            resourceId: a.roomId,
+            date,
+            firstOccurrenceId: ids[0]!,
+            secondOccurrenceId: ids[1]!,
+            message: `Teremütközés (${a.roomId}): ${ids[0]} és ${ids[1]}${suffix}`,
+          });
+        }
+      }
     }
+  }
+}
 
-    // Egyszeri különedzések hozzáadása az adott naphoz (hacsak nincs ünnepnap).
-    if (!holidayExc) {
-      for (const exc of dayExceptions) {
-        if (exc.type === 'special-class' && exc.specialClass) {
-          const sp = exc.specialClass;
-          const durationMinutes = calculateDurationMinutes(sp.startTime, sp.endTime);
-          occurrences.push({
-            occurrenceId: `${dateIso}__${sp.id}`,
-            date: dateIso,
-            dayOfWeek,
-            startTime: sp.startTime,
-            endTime: sp.endTime,
-            startTimestampMs: zonedBudapestToUtcMs(dateIso, sp.startTime),
-            endTimestampMs: zonedBudapestToUtcMs(dateIso, sp.endTime),
-            durationMinutes,
-            title: sp.title,
-            disciplineId: sp.disciplineId,
-            coachId: sp.coachId,
-            roomId: sp.roomId,
-            level: sp.level,
-            description: sp.description,
-            trialEligible: sp.trialEligible,
-            demoCapacity: sp.demoCapacity,
-            status: 'special',
-            statusNote: exc.reason,
-            timeOfDay: classifyTimeOfDay(dayOfWeek, sp.startTime),
+/**
+ * Teljes edzői és termi ütközésvizsgálat:
+ * - az ismétlődő heti sablonok minden napjára,
+ * - valamint minden dátumspecifikus kivétel napjára, a helyettesítések,
+ *   időpontmódosítások, elmaradások és különedzések alkalmazása után.
+ */
+export function findScheduleConflicts(
+  recurringClasses: RecurringClass[],
+  exceptions: ScheduleException[]
+): ScheduleConflict[] {
+  const conflicts: ScheduleConflict[] = [];
+  const seen = new Set<string>();
+
+  // 1. Ismétlődő heti sablonok ütközései (dátumtól függetlenül).
+  for (let i = 0; i < recurringClasses.length; i++) {
+    const a = recurringClasses[i]!;
+    for (let j = i + 1; j < recurringClasses.length; j++) {
+      const b = recurringClasses[j]!;
+      if (a.dayOfWeek !== b.dayOfWeek) continue;
+
+      const startA = parseTimeToMinutes(a.startTime);
+      const endA = parseTimeToMinutes(a.endTime);
+      const startB = parseTimeToMinutes(b.startTime);
+      const endB = parseTimeToMinutes(b.endTime);
+      if (!(startA < endB && startB < endA)) continue;
+
+      const ids = [a.id, b.id].sort();
+      if (a.coachId === b.coachId) {
+        const key = `coach|${a.coachId}|${ids.join('|')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          conflicts.push({
+            type: 'coach',
+            resourceId: a.coachId,
+            firstOccurrenceId: ids[0]!,
+            secondOccurrenceId: ids[1]!,
+            message: `Edzői időpontütközés (${a.coachId}): ${ids[0]} és ${ids[1]} (${a.dayOfWeek})`,
+          });
+        }
+      }
+      if (a.roomId === b.roomId) {
+        const key = `room|${a.roomId}|${ids.join('|')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          conflicts.push({
+            type: 'room',
+            resourceId: a.roomId,
+            firstOccurrenceId: ids[0]!,
+            secondOccurrenceId: ids[1]!,
+            message: `Teremütközés (${a.roomId}): ${ids[0]} és ${ids[1]} (${a.dayOfWeek})`,
           });
         }
       }
     }
   }
 
-  return occurrences.sort((a, b) => a.startTimestampMs - b.startTimestampMs);
+  // 2. Dátumspecifikus kivételek napjainak teljes újraszámítása.
+  const exceptionDates = [...new Set(exceptions.map((exc) => exc.date))].sort();
+  for (const date of exceptionDates) {
+    collectOccurrenceConflicts(
+      generateDayOccurrences(date, recurringClasses, exceptions),
+      conflicts,
+      seen,
+      date
+    );
+  }
+
+  return conflicts;
 }
 
 /** Következő N nap összes órájának előállítása (pl. próbaedzés-választóhoz). */
@@ -367,10 +535,12 @@ export function parseScheduleSearchParams(
     disciplines: Discipline[];
     coachIds: string[];
     roomIds: TrainingRoomId[];
-  }
+  },
+  referenceDate: Date = new Date()
 ): {
   filters: ScheduleFilters;
-  weekOffset: number;
+  /** A kiválasztott hét hétfői ISO dátuma, vagy null, ha nincs érvényes hétparaméter. */
+  weekStartIso: string | null;
   view: 'weekly' | 'daily';
 } {
   const discParam = params.get('discipline') ?? 'all';
@@ -420,8 +590,25 @@ export function parseScheduleSearchParams(
   const beginnerOnly = params.get('beginner') === '1' || params.get('beginner') === 'true';
   const trialOnly = params.get('trial') === '1' || params.get('trial') === 'true';
 
-  const rawWeek = Number(params.get('week') ?? '0');
-  const weekOffset = Number.isInteger(rawWeek) && rawWeek >= -12 && rawWeek <= 12 ? rawWeek : 0;
+  // A hét paraméter abszolút ISO dátum (YYYY-MM-DD) vagy – visszafelé kompatibilisen –
+  // numerikus eltolás. Az abszolút dátum stabil, megosztható linket biztosít.
+  const rawWeek = params.get('week');
+  let weekStartIso: string | null = null;
+
+  if (rawWeek) {
+    const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawWeek);
+    if (isIsoDate) {
+      // Hiányos/nem létező dátumot (pl. 2026-02-31) csendben elvetünk.
+      if (isValid(parseISO(rawWeek))) {
+        weekStartIso = normalizeWeekStartIso(rawWeek);
+      }
+    } else {
+      const offset = Number(rawWeek);
+      if (Number.isInteger(offset) && offset >= -12 && offset <= 12) {
+        weekStartIso = getWeekStartBudapest(referenceDate, offset);
+      }
+    }
+  }
 
   const viewParam = params.get('view');
   const view = viewParam === 'daily' ? 'daily' : 'weekly';
@@ -437,7 +624,7 @@ export function parseScheduleSearchParams(
       beginnerOnly,
       trialOnly,
     },
-    weekOffset,
+    weekStartIso,
     view,
   };
 }

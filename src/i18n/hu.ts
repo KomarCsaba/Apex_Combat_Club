@@ -162,6 +162,8 @@ export const hu = {
     nextWeek: 'Következő hét',
     todayBadge: 'MA',
     filtersTitle: 'Szűrők',
+    showFilters: 'Szűrők megnyitása',
+    hideFilters: 'Szűrők elrejtése',
     disciplineFilter: 'Sportág',
     coachFilter: 'Edző',
     levelFilter: 'Edzésszint',

@@ -11,10 +11,12 @@ import {
   calculateDurationMinutes,
   DEFAULT_SCHEDULE_FILTERS,
   filterOccurrences,
+  findScheduleConflicts,
   generateWeekOccurrences,
   getNextUpcomingClass,
   getWeekStartBudapest,
   parseScheduleSearchParams,
+  shiftWeekStartIso,
   splitTodayOccurrences,
   zonedBudapestToUtcMs,
 } from '../src/lib/scheduleEngine';
@@ -138,8 +140,84 @@ describe('scheduleEngine', () => {
     expect(parsed.filters.disciplineId).toBe('all');
     expect(parsed.filters.coachId).toBe('all');
     expect(parsed.filters.level).toBe('all');
-    expect(parsed.weekOffset).toBe(0);
+    expect(parsed.weekStartIso).toBeNull();
     expect(parsed.view).toBe('daily');
+  });
+
+  it('accepts absolute week dates for stable shared links and keeps legacy offsets working', () => {
+    const validSets = {
+      disciplines: DISCIPLINES,
+      coachIds: COACHES.map((c) => c.id),
+      roomIds: TRAINING_ROOMS.map((r) => r.id),
+    };
+
+    // Bármely napból az adott hét hétfője lesz az abszolút hétazonosító.
+    const absolute = parseScheduleSearchParams(
+      new URLSearchParams('week=2026-12-16'),
+      validSets
+    );
+    expect(absolute.weekStartIso).toBe('2026-12-14');
+
+    // A korábbi numerikus eltolás továbbra is működik.
+    const legacy = parseScheduleSearchParams(
+      new URLSearchParams('week=1'),
+      validSets,
+      new Date('2026-12-02T12:00:00Z')
+    );
+    expect(legacy.weekStartIso).toBe('2026-12-07');
+
+    const invalidDate = parseScheduleSearchParams(
+      new URLSearchParams('week=2026-13-40'),
+      validSets
+    );
+    expect(invalidDate.weekStartIso).toBeNull();
+
+    // A Date konstruktor által "gördített", de naptárilag nem létező dátumot is elvetjük.
+    const rolledDate = parseScheduleSearchParams(
+      new URLSearchParams('week=2026-02-31'),
+      validSets
+    );
+    expect(rolledDate.weekStartIso).toBeNull();
+  });
+
+  it('shifts week starts by whole weeks', () => {
+    expect(shiftWeekStartIso('2026-11-30', 1)).toBe('2026-12-07');
+    expect(shiftWeekStartIso('2026-11-30', -1)).toBe('2026-11-23');
+  });
+
+  it('finds coach and room clashes introduced by date-specific exceptions', () => {
+    // A törzsadat önmagában ütközésmentes.
+    expect(findScheduleConflicts(RECURRING_CLASSES, SCHEDULE_EXCEPTIONS)).toEqual([]);
+
+    // Egy szombati különedzés ugyanabba az edzőbe és terembe kerül, mint a
+    // 12:30-kor kezdődő No-Gi óra, ezért Mindkét típusú ütközést jelezni kell.
+    const conflictingException: ScheduleException = {
+      id: 'test-special-clash',
+      date: '2026-12-05',
+      type: 'special-class',
+      reason: { hu: 'Teszt ütközés', en: 'Test clash' },
+      specialClass: {
+        id: 'test-special-clash-class',
+        title: { hu: 'Teszt', en: 'Test' },
+        disciplineId: 'nogi',
+        coachId: 'zsombor-toth',
+        roomId: 'grappling-arena',
+        startTime: '12:45',
+        endTime: '14:15',
+        level: 'all-levels',
+        description: { hu: 'Teszt', en: 'Test' },
+        trialEligible: false,
+        demoCapacity: 10,
+      },
+    };
+
+    const conflicts = findScheduleConflicts(RECURRING_CLASSES, [
+      ...SCHEDULE_EXCEPTIONS,
+      conflictingException,
+    ]);
+    const dateConflicts = conflicts.filter((c) => c.date === '2026-12-05');
+    expect(dateConflicts.some((c) => c.type === 'coach' && c.resourceId === 'zsombor-toth')).toBe(true);
+    expect(dateConflicts.some((c) => c.type === 'room' && c.resourceId === 'grappling-arena')).toBe(true);
   });
 
   it('calculates positive durations and rejects inverted times', () => {

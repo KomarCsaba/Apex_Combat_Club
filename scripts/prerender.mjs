@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { build } from 'vite';
+import { build, loadEnv } from 'vite';
 
 const root = process.cwd();
 const distDir = path.join(root, 'dist');
@@ -58,8 +58,15 @@ const baseSegments = [
   ...articleSlugs.map((s) => `journal/${s}`),
 ];
 
-const SITE_URL = 'https://apex-combat-club-demo.example';
-const allowIndexing = process.env.VITE_ALLOW_INDEXING === 'true';
+// A .env fájlokból és a folyamat környezetéből is olvassuk a VITE_ változókat,
+// hogy a prerender ugyanazt az oldalgyökeret lássa, mint a kliens build.
+const fileEnv = loadEnv(process.env.NODE_ENV ?? 'production', root, 'VITE_');
+const SITE_URL = String(process.env.VITE_SITE_URL || fileEnv.VITE_SITE_URL || '').replace(
+  /\/+$/,
+  ''
+);
+const allowIndexing =
+  (process.env.VITE_ALLOW_INDEXING ?? fileEnv.VITE_ALLOW_INDEXING) === 'true';
 const robotsContent = allowIndexing ? 'index, follow' : 'noindex, nofollow';
 
 const META_BY_SEGMENT = {
@@ -158,9 +165,13 @@ function escapeHtml(str) {
 function buildHtmlFile(urlPath, locale, segment) {
   const rendered = renderRoute(urlPath);
   const meta = getMetaForRoute(locale, segment);
-  const canonicalUrl = `${SITE_URL}${urlPath === '/' ? '' : urlPath}`;
-  const huUrl = `${SITE_URL}/hu${segment ? `/${segment}` : ''}`;
-  const enUrl = `${SITE_URL}/en${segment ? `/${segment}` : ''}`;
+  const canonicalTags = SITE_URL
+    ? `
+    <link rel="canonical" href="${SITE_URL}${urlPath === '/' ? '' : urlPath}" />
+    <link rel="alternate" hreflang="hu" href="${SITE_URL}/hu${segment ? `/${segment}` : ''}" />
+    <link rel="alternate" hreflang="en" href="${SITE_URL}/en${segment ? `/${segment}` : ''}" />
+    <link rel="alternate" hreflang="x-default" href="${SITE_URL}/hu${segment ? `/${segment}` : ''}" />`
+    : '';
 
   const headTags = `
     <meta name="robots" content="${robotsContent}" />
@@ -168,11 +179,7 @@ function buildHtmlFile(urlPath, locale, segment) {
     <meta name="description" content="${escapeHtml(meta.desc)}" />
     <meta property="og:title" content="${escapeHtml(meta.title)}" />
     <meta property="og:description" content="${escapeHtml(meta.desc)}" />
-    <meta property="og:type" content="website" />
-    <link rel="canonical" href="${canonicalUrl}" />
-    <link rel="alternate" hreflang="hu" href="${huUrl}" />
-    <link rel="alternate" hreflang="en" href="${enUrl}" />
-    <link rel="alternate" hreflang="x-default" href="${huUrl}" />`;
+    <meta property="og:type" content="website" />${canonicalTags}`;
 
   let html = templateHtml.replace(/<html lang="[^"]*"/, `<html lang="${locale}"`);
   html = html.replace(/<meta name="robots"[^>]*\/>/, '');
@@ -206,17 +213,22 @@ for (const locale of ['hu', 'en']) {
 fs.writeFileSync(path.join(distDir, '404.html'), buildHtmlFile('/hu/not-found-404', 'hu', '404'));
 
 // sitemap.xml és robots.txt előállítása
-const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+if (SITE_URL) {
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapUrls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 </urlset>
 `;
-fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml);
+  fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml);
+}
 
 const robotsTxt = allowIndexing
-  ? `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`
+  ? `User-agent: *\nAllow: /${SITE_URL ? `\nSitemap: ${SITE_URL}/sitemap.xml` : ''}\n`
   : `User-agent: *\nDisallow: /\n`;
 fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt);
 
 fs.rmSync(ssrDir, { recursive: true, force: true });
-console.log(`Prerendered ${sitemapUrls.length} static routes + 404.html + sitemap.xml + robots.txt`);
+console.log(
+  `Prerendered ${sitemapUrls.length} static routes + 404.html${SITE_URL ? ' + sitemap.xml' : ''} + robots.txt` +
+    (SITE_URL ? '' : ' (VITE_SITE_URL not set: absolute canonical/sitemap URLs skipped)')
+);

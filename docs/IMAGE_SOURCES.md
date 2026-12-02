@@ -1,11 +1,15 @@
 # Képanyagok és forrásdokumentáció
 
-Az APEX Combat Club portfólióoldalán használt 32 sportfotó helyben tárolt, több felbontásban (640px és 1280px) optimalizált **AVIF** és **WebP** formátumban érhető el a `public/images/` mappában.
+Az APEX Combat Club portfólióoldalán használt 32 vizuális elem közül 24 sportfotó helyben tárolt, több felbontásban (640px és 1280px) optimalizált **AVIF** és **WebP** formátumban érhető el a `public/images/` mappában. A nyolc fiktív edzői profilhoz nem valós személyek fényképe, hanem determinisztikusan generált **monogram-placeholder** tartozik, amelyet a felület CSS-sel rajzol.
+
+## Licencfeltételek és kötelező forrásmegjelölés
+A gyűjtemény CC0, Public Domain, CC BY és CC BY-SA licencű fotókat, valamint saját generált asszetteket tartalmaz. CC BY és CC BY-SA esetén a szerző, a licenc és az eredeti forrás feltüntetése kötelező; a CC BY-SA képek feldolgozott (monokróm, kivágott) változatai ugyanezen licenc alatt maradnak. CC0 / Public Domain esetén a feltüntetés nem kötelező, de a teljesség kedvéért itt is szerepel. Az AI-val generált és a monogramos elemek az APEX Combat Club portfólió saját, eredeti asszsetjei.
 
 ## Vizsgált minőségi és etikai szempontok
-- Minden kép anatómiailag életszerű, valós sport- vagy edzőtermi környezetet mutat be.
+- Minden fotó anatómiailag életszerű, valós sport- vagy edzőtermi környezetet mutat be.
 - Nem szerepelnek véres sérülések, utcai jelenetek vagy erőszakot romantizáló kompozíciók.
-- A generatív képmotor kvótakorlátja miatt 1 db egyedi AI-stúdiófotó mellett 31 db ellenőrzött, kereskedelmi és átdolgozási engedéllyel rendelkező (CC0 / Public Domain / CC-BY / CC-BY-SA) fotó került feldolgozásra az Openverse / Wikimedia Commons / Flickr / Rawpixel / StockSnap katalógusából, egységes nagy kontrasztú monokróm tónuskezeléssel.
+- Az edzők fiktív személyek. Etikai okból valós emberek portréit nem társítjuk kitalált szakmai életrajzokhoz; helyettük monogramos helyőrzőket használunk.
+- A 24 sportfotóból 23 ellenőrzött, kereskedelmi és átdolgozási engedéllyel rendelkező (CC0 / Public Domain / CC-BY / CC-BY-SA) fotó, valamint 1 db egyedi AI-stúdiófotó került feldolgozásra az Openverse / Wikimedia Commons / Flickr / StockSnap katalógusából, egységes nagy kontrasztú monokróm tónuskezeléssel.
 
 ## Teljes képlista és licencnyilvántartás
 
@@ -25,14 +29,14 @@ Az APEX Combat Club portfólióoldalán használt 32 sportfotó helyben tárolt,
 | `discipline-wrestling` | 4:3 (1280×960) | flickr | Chris Hunkeler | BY-SA | https://www.flickr.com/photos/14913305@N00/8144894905 |
 | `discipline-mma` | 4:3 (1280×960) | flickr | Matt Hecht | PDM | https://www.flickr.com/photos/76858203@N04/23429445105 |
 | `discipline-strength` | 4:3 (1280×960) | flickr | ThoroughlyReviewed | BY | https://www.flickr.com/photos/143842337@N03/33149062845 |
-| `coach-bence-kardos` | 3:4 (960×1280) | flickr | AMISOM Public Information | CC0 | https://www.flickr.com/photos/61765479@N08/9501240732 |
-| `coach-reka-szabo` | 3:4 (960×1280) | flickr | dorsetbays | BY-SA | https://www.flickr.com/photos/82714141@N00/52512521509 |
-| `coach-diego-silva` | 3:4 (960×1280) | flickr | attacktheback | BY | https://www.flickr.com/photos/184367221@N07/48711945957 |
-| `coach-zsombor-toth` | 3:4 (960×1280) | flickr | Chris Hunkeler | BY-SA | https://www.flickr.com/photos/14913305@N00/8522888539 |
-| `coach-noemi-horvath` | 3:4 (960×1280) | flickr | greg westfall. | BY | https://www.flickr.com/photos/37129284@N02/3896838102 |
-| `coach-adam-farkas` | 3:4 (960×1280) | stocksnap | Direct Media | CC0 | https://stocksnap.io/photo/male-fitness-XLGET53CAN |
-| `coach-levente-molnar` | 3:4 (960×1280) | wikimedia | Elisa Frediani | CC0 | https://commons.wikimedia.org/w/index.php?curid=113835280 |
-| `coach-hana-kovacs` | 3:4 (960×1280) | flickr | sufw | BY-SA | https://www.flickr.com/photos/30783433@N06/11001159383 |
+| `coach-bence-kardos` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-reka-szabo` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-diego-silva` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-zsombor-toth` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-noemi-horvath` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-adam-farkas` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-levente-molnar` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
+| `coach-hana-kovacs` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |
 | `facility-striking-zone` | 16:9 (1280×720) | flickr | DoD News Photos | PDM | https://www.flickr.com/photos/127934495@N07/16739072766 |
 | `facility-grappling-arena` | 16:9 (1280×720) | flickr | PattayaPatrol | BY-SA | https://www.flickr.com/photos/194424926@N05/54372510309 |
 | `facility-mma-area` | 16:9 (1280×720) | flickr | Johnny Silvercloud | BY-SA | https://www.flickr.com/photos/116193477@N08/36873732832 |

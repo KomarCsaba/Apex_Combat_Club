@@ -125,6 +125,7 @@ A `scripts/prerender.mjs` a `vite build` után lefuttat egy SSR-fordítást (`sr
 - **Bérletek szerkesztése:** Frissítsd a `src/content/memberships.ts` fájlt pozitív `priceHuf` és valid `disciplineIds` értékekkel.
 - **Fordítások:** A felületi szövegek a `src/i18n/hu.ts` és `src/i18n/en.ts` fájlokban találhatók; a tartalmi objektumok beépített `{ hu, en }` mezőkkel rendelkeznek.
 - **Képek és licencnyilvántartás:** Lásd a teljes dokumentációt a [docs/IMAGE_SOURCES.md](docs/IMAGE_SOURCES.md) fájlban.
+- **Képek újraoptimalizálása:** Az `npm run images:optimize` a helyi, nem verziózott `assets-raw/` nyersanyagkönyvtárat várja (a generált mintaforrás helye: `assets-raw/generated/personal-training-pads.jpg`).
 
 ---
 
@@ -151,3 +152,4 @@ A repository tartalmazza a `vercel.json` és `netlify.toml` fájlokat.
 - **Vercel:** Importáld a Git-tárolót, Build command: `npm run build`, Output directory: `dist`.
 - **Netlify:** Build command: `npm run build`, Publish directory: `dist`.
 - **Indexelés engedélyezése (opcionális):** Állítsd be a `VITE_ALLOW_INDEXING=true` környezeti változót build előtt.
+- **Oldalgyökér megadása:** A canonical, hreflang és sitemap URL-ekhez állítsd be a `VITE_SITE_URL` változót (pl. `https://your-project.vercel.app`). Érték nélkül a build domainfüggetlen metaadatokat generál, beégetett példadomain nélkül.

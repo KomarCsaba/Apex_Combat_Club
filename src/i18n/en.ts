@@ -164,6 +164,8 @@ export const en: typeof hu = {
     nextWeek: 'Next week',
     todayBadge: 'TODAY',
     filtersTitle: 'Filters',
+    showFilters: 'Show filters',
+    hideFilters: 'Hide filters',
     disciplineFilter: 'Discipline',
     coachFilter: 'Coach',
     levelFilter: 'Level',

@@ -1,4 +1,4 @@
-import { calculateDurationMinutes, parseTimeToMinutes } from './scheduleEngine';
+import { calculateDurationMinutes, findScheduleConflicts } from './scheduleEngine';
 import type {
   Coach,
   Discipline,
@@ -102,44 +102,57 @@ export function validateAllDatasets(data: DatasetBundle): string[] {
     } catch (e) {
       errors.push(`Hibás időtartam (${cls.id}): ${(e as Error).message}`);
     }
+  }
 
-    const startA = parseTimeToMinutes(cls.startTime);
-    const endA = parseTimeToMinutes(cls.endTime);
-
-    for (let j = i + 1; j < data.recurringClasses.length; j++) {
-      const other = data.recurringClasses[j]!;
-      if (cls.dayOfWeek !== other.dayOfWeek) continue;
-      const startB = parseTimeToMinutes(other.startTime);
-      const endB = parseTimeToMinutes(other.endTime);
-      const overlaps = startA < endB && startB < endA;
-      if (!overlaps) continue;
-
-      if (cls.coachId === other.coachId) {
-        errors.push(
-          `Edzői időpontütközés (${cls.coachId}): ${cls.id} és ${other.id} (${cls.dayOfWeek})`
-        );
-      }
-      if (cls.roomId === other.roomId) {
-        errors.push(
-          `Teremütközés (${cls.roomId}): ${cls.id} és ${other.id} (${cls.dayOfWeek})`
-        );
-      }
-    }
+  // Teljes edzői és termi ütközésvizsgálat az ismétlődő sablonokra és a
+  // dátumspecifikus kivételek (helyettesítés, időmódosítás, különedzés) napjaira.
+  for (const conflict of findScheduleConflicts(data.recurringClasses, data.exceptions)) {
+    errors.push(conflict.message);
   }
 
   // Kivételek validálása
   for (const exc of data.exceptions) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(exc.date)) {
+      errors.push(`Kivétel érvénytelen dátuma (${exc.id}): ${exc.date}`);
+    }
     if (exc.recurringClassId && !classIds.has(exc.recurringClassId)) {
       errors.push(`Kivétel ismeretlen órára hivatkozik (${exc.id}): ${exc.recurringClassId}`);
     }
     if (exc.replacementCoachId && !coachIds.has(exc.replacementCoachId)) {
       errors.push(`Kivétel ismeretlen helyettesítő edzőre hivatkozik (${exc.id}): ${exc.replacementCoachId}`);
     }
+    if (exc.type === 'substitute-coach' && !exc.replacementCoachId) {
+      errors.push(`Helyettesítő edző kivétel hiányos (${exc.id}).`);
+    }
+    if (exc.type === 'time-change' && (!exc.newStartTime || !exc.newEndTime)) {
+      errors.push(`Időpontmódosítás kivétel hiányos (${exc.id}).`);
+    }
     if (exc.newStartTime && exc.newEndTime) {
       try {
         calculateDurationMinutes(exc.newStartTime, exc.newEndTime);
       } catch (e) {
         errors.push(`Kivétel hibás időmódosítás (${exc.id}): ${(e as Error).message}`);
+      }
+    }
+    if (exc.type === 'special-class') {
+      const sp = exc.specialClass;
+      if (!sp) {
+        errors.push(`Különedzés kivétel hiányos (${exc.id}).`);
+      } else {
+        if (!discIds.has(sp.disciplineId)) {
+          errors.push(`Különedzés ismeretlen sportágra hivatkozik (${exc.id}): ${sp.disciplineId}`);
+        }
+        if (!coachIds.has(sp.coachId)) {
+          errors.push(`Különedzés ismeretlen edzőre hivatkozik (${exc.id}): ${sp.coachId}`);
+        }
+        if (!roomIds.has(sp.roomId)) {
+          errors.push(`Különedzés ismeretlen teremre hivatkozik (${exc.id}): ${sp.roomId}`);
+        }
+        try {
+          calculateDurationMinutes(sp.startTime, sp.endTime);
+        } catch (e) {
+          errors.push(`Különedzés hibás időtartama (${exc.id}): ${(e as Error).message}`);
+        }
       }
     }
   }

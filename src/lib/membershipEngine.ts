@@ -57,12 +57,10 @@ export function recommendMembership(
     let estimatedPerSessionHuf: number | null = null;
 
     if (membership.billingPeriod === 'single') {
+      // Az egyalkalmas belépőt nem zárjuk ki önkényesen magasabb havi alkalomszámnál:
+      // a becsült összköltség alapján továbbra is összevethető a többi csomaggal.
       estimatedMonthlyCostHuf = membership.priceHuf * estimatedMonthlySessions;
       estimatedPerSessionHuf = membership.priceHuf;
-      // Rendszeres heti 2+ alkalomnál az egyalkalmas belépő már nem praktikus bérlethelyettesítő.
-      if (estimatedMonthlySessions >= 8) {
-        meetsSessionVolume = false;
-      }
     } else if (membership.monthlyLimit !== null) {
       if (estimatedMonthlySessions > membership.monthlyLimit) {
         meetsSessionVolume = false;
@@ -90,7 +88,14 @@ export function recommendMembership(
       reasonsEn.push('Does not include every selected discipline.');
     }
 
-    if (meetsSessionVolume) {
+    if (membership.billingPeriod === 'single') {
+      reasonsHu.push(
+        `Egyalkalmas belépő: a becsült ${estimatedMonthlySessions} alkalom egyenként ${membership.priceHuf} Ft, összesen ${estimatedMonthlyCostHuf} Ft.`
+      );
+      reasonsEn.push(
+        `Single-visit pass: your estimated ${estimatedMonthlySessions} visits cost ${membership.priceHuf} HUF each, ${estimatedMonthlyCostHuf} HUF total.`
+      );
+    } else if (meetsSessionVolume) {
       if (membership.monthlyLimit === null) {
         reasonsHu.push(
           `Korlátlan havi részvételt biztosít a becsült ${estimatedMonthlySessions} alkalomhoz.`

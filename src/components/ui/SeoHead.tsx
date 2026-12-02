@@ -61,10 +61,19 @@ export function SeoHead({ title, description, locale }: SeoHeadProps) {
     };
 
     const rest = normalizedPath.replace(/^\/(hu|en)/, '');
-    setLink('canonical', `${SITE_CONFIG.baseUrl}${normalizedPath}`);
-    setLink('alternate', `${SITE_CONFIG.baseUrl}/hu${rest}`, 'hu');
-    setLink('alternate', `${SITE_CONFIG.baseUrl}/en${rest}`, 'en');
-    setLink('alternate', `${SITE_CONFIG.baseUrl}/hu${rest}`, 'x-default');
+
+    if (SITE_CONFIG.baseUrl) {
+      setLink('canonical', `${SITE_CONFIG.baseUrl}${normalizedPath}`);
+      setLink('alternate', `${SITE_CONFIG.baseUrl}/hu${rest}`, 'hu');
+      setLink('alternate', `${SITE_CONFIG.baseUrl}/en${rest}`, 'en');
+      setLink('alternate', `${SITE_CONFIG.baseUrl}/hu${rest}`, 'x-default');
+    } else {
+      // Beégetett példadomain helyett domain nélküli metaadatokat hagyunk, ha
+      // a build nem kapott VITE_SITE_URL értéket.
+      document
+        .querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')
+        .forEach((el) => el.remove());
+    }
   }, [description, locale, pathname, title]);
 
   return null;

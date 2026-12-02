@@ -4,6 +4,7 @@ dist-ssr/
 playwright-report/
 test-results/
 .vite/
+assets-raw/
 *.tsbuildinfo
 *.local
 .DS_Store

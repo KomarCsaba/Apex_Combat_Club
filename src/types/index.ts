@@ -302,4 +302,11 @@ export interface ImageAssetMeta {
   sourceUrl: string;
   license: string;
   author: string;
+  /**
+   * A `photo` és `generated` értékek helyi képfájlt használnak. A `monogram`
+   * értéknél nincs bináris kép: a felület determinisztikus monogramot rajzol.
+   */
+  kind?: 'photo' | 'generated' | 'monogram';
+  /** Monogram-placeholder esetén megjelenített rövidítés (pl. "KB"). */
+  initials?: string;
 }

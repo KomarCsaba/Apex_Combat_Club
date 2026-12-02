@@ -84,6 +84,27 @@ describe('membershipEngine', () => {
     expect(res.primary?.membership.id).toBe('performance');
   });
 
+  it('keeps the single-visit pass eligible at high monthly session volumes', () => {
+    const dropIn = MEMBERSHIPS.find((m) => m.billingPeriod === 'single');
+    expect(dropIn).toBeDefined();
+
+    const res = recommendMembership(
+      {
+        goal: 'try-new',
+        disciplineIds: [],
+        frequency: '4plus',
+        monthlyBudgetHuf: null,
+      },
+      [dropIn!]
+    );
+
+    expect(res.estimatedMonthlySessions).toBe(17);
+    expect(res.noExactMatch).toBe(false);
+    expect(res.primary?.membership.id).toBe(dropIn!.id);
+    expect(res.primary?.meetsSessionVolume).toBe(true);
+    expect(res.primary?.estimatedMonthlyCostHuf).toBe(dropIn!.priceHuf * 17);
+  });
+
   it('signals noExactMatch clearly when budget cannot cover volume and scope', () => {
     const res = recommendMembership(
       {

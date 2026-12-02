@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, ChevronLeft, ChevronRight, Filter, List } from 'lucide-react';
+import {
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Filter,
+  List,
+} from 'lucide-react';
 import {
   COACHES,
   DISCIPLINES,
@@ -24,6 +32,7 @@ import {
   getWeekDates,
   getWeekStartBudapest,
   parseScheduleSearchParams,
+  shiftWeekStartIso,
   type ScheduleFilters,
 } from '../../lib/scheduleEngine';
 import { usePlannerStore } from '../../stores/plannerStore';
@@ -58,7 +67,10 @@ export function ScheduleWorkspace() {
   );
 
   const [filters, setFilters] = useState<ScheduleFilters>(initialParsed.filters);
-  const [weekOffset, setWeekOffset] = useState<number>(initialParsed.weekOffset);
+  const [weekStartIso, setWeekStartIso] = useState<string>(
+    () => initialParsed.weekStartIso ?? getWeekStartBudapest(now, 0)
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [view, setView] = useState<'weekly' | 'daily'>(() => {
     if (searchParams.get('view')) return initialParsed.view;
     if (typeof window !== 'undefined' && window.innerWidth < 768) return 'daily';
@@ -94,16 +106,15 @@ export function ScheduleWorkspace() {
     if (filters.roomId !== 'all') next.set('room', filters.roomId);
     if (filters.beginnerOnly) next.set('beginner', '1');
     if (filters.trialOnly) next.set('trial', '1');
-    if (weekOffset !== 0) next.set('week', String(weekOffset));
+    // Abszolút hétazonosító kerül a linkbe, így a megosztott URL mindenkinél
+    // ugyanazt a naptári hetet nyitja meg.
+    next.set('week', weekStartIso);
     if (view === 'daily') next.set('view', 'daily');
 
     setSearchParams(next, { replace: true });
-  }, [filters, weekOffset, view, setSearchParams]);
+  }, [filters, weekStartIso, view, setSearchParams]);
 
-  const weekStartIso = useMemo(
-    () => getWeekStartBudapest(now, weekOffset),
-    [now, weekOffset]
-  );
+  const currentWeekStartIso = useMemo(() => getWeekStartBudapest(now, 0), [now]);
   const weekDates = useMemo(() => getWeekDates(weekStartIso), [weekStartIso]);
   const weekOccurrences = useMemo(
     () => generateWeekOccurrences(weekStartIso, RECURRING_CLASSES, SCHEDULE_EXCEPTIONS),
@@ -135,7 +146,7 @@ export function ScheduleWorkspace() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setWeekOffset((w) => w - 1)}
+            onClick={() => setWeekStartIso((w) => shiftWeekStartIso(w, -1))}
             aria-label={t('schedule.prevWeek')}
             className="inline-flex items-center gap-1 border border-[#303630] bg-[#0B0D0C] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#F5F7F2] hover:border-[#C6F432] cursor-pointer"
           >
@@ -145,9 +156,9 @@ export function ScheduleWorkspace() {
 
           <button
             type="button"
-            onClick={() => setWeekOffset(0)}
+            onClick={() => setWeekStartIso(currentWeekStartIso)}
             className={`border px-3.5 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer ${
-              weekOffset === 0
+              weekStartIso === currentWeekStartIso
                 ? 'border-[#C6F432] bg-[#C6F432] text-[#101210]'
                 : 'border-[#303630] bg-[#0B0D0C] text-[#F5F7F2] hover:border-[#C6F432]'
             }`}
@@ -157,7 +168,7 @@ export function ScheduleWorkspace() {
 
           <button
             type="button"
-            onClick={() => setWeekOffset((w) => w + 1)}
+            onClick={() => setWeekStartIso((w) => shiftWeekStartIso(w, 1))}
             aria-label={t('schedule.nextWeek')}
             className="inline-flex items-center gap-1 border border-[#303630] bg-[#0B0D0C] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#F5F7F2] hover:border-[#C6F432] cursor-pointer"
           >
@@ -212,23 +223,43 @@ export function ScheduleWorkspace() {
 
       {/* Szűrőpanel */}
       <div className="border border-[#303630] bg-[#171A18] p-4 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#C6F432]">
             <Filter className="h-4 w-4" aria-hidden="true" />
             <span>{t('schedule.filtersTitle')}</span>
           </div>
-          {hasActiveFilters && (
+          <div className="flex items-center gap-3">
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs font-bold uppercase tracking-wider text-[#C6F432] underline underline-offset-4 hover:text-white cursor-pointer"
+              >
+                {t('common.resetFilters')}
+              </button>
+            )}
             <button
               type="button"
-              onClick={resetFilters}
-              className="text-xs font-bold uppercase tracking-wider text-[#C6F432] underline underline-offset-4 hover:text-white cursor-pointer"
+              onClick={() => setFiltersOpen((open) => !open)}
+              aria-expanded={filtersOpen}
+              aria-controls="schedule-filter-panel"
+              className="inline-flex items-center gap-1.5 border border-[#303630] bg-[#0B0D0C] px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#F5F7F2] hover:border-[#C6F432] lg:hidden cursor-pointer"
             >
-              {t('common.resetFilters')}
+              <span>{filtersOpen ? t('schedule.hideFilters') : t('schedule.showFilters')}</span>
+              {filtersOpen ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
-          )}
+          </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div
+          id="schedule-filter-panel"
+          className={`${filtersOpen ? 'block' : 'hidden'} space-y-4 lg:block`}
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div>
             <label
               htmlFor="filter-discipline"
@@ -397,6 +428,7 @@ export function ScheduleWorkspace() {
             />
             <span>{t('schedule.trialOnly')}</span>
           </label>
+        </div>
         </div>
       </div>
 

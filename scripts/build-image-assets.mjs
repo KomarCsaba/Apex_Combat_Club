@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const root = 'C:/Jobs/Weboldal Portfolio/Apex Combat Club';
+const root = process.cwd();
 const outImagesDir = path.join(root, 'public/images');
 fs.mkdirSync(outImagesDir, { recursive: true });
 
@@ -58,11 +58,13 @@ const IMAGE_SPECS = [
   },
   {
     id: 'personal-training-pads',
-    srcAbs: 'C:/Users/komar/.gemini/antigravity/brain/81ba4a36-d632-4a3b-95e4-55ac704ce1fe/personal_training_pads_1796224477674.jpg',
+    // A generált eredeti forrás a helyi, nem verziózott nyersanyag-könyvtárban él.
+    src: 'assets-raw/generated/personal-training-pads.jpg',
     ratio: '16:9',
     altHu: 'Egyéni személyi edzés: edző kézpajzsot tart egy egyenes ütést végző sportolónak sötét edzőteremben',
     altEn: '1-on-1 personal training session with a coach holding focus mitts for a straight punch in a dark gym',
     customMeta: {
+      kind: 'generated',
       source: 'APEX AI Studio Generation',
       license: 'Generated original project asset',
       creator: 'Google DeepMind Image Generation',
@@ -131,62 +133,6 @@ const IMAGE_SPECS = [
     ratio: '4:3',
     altHu: 'Erőnléti edzés a Performance Labban: kettlebell guggolás kontrollált testtartással',
     altEn: 'Strength and conditioning kettlebell squat drill inside the Performance Lab',
-  },
-  {
-    id: 'coach-bence-kardos',
-    src: 'assets-raw/candidates2/portrait_f2-26.jpg',
-    ratio: '3:4',
-    altHu: 'Kardos Bence, az APEX vezető állóharc-edzőjének fekete-fehér edzőtermi portréja',
-    altEn: 'Monochrome gym portrait of Head Striking Coach Bence Kardos',
-  },
-  {
-    id: 'coach-reka-szabo',
-    src: 'assets-raw/candidates3/c3-06.jpg',
-    ratio: '3:4',
-    altHu: 'Szabó Réka Muay Thai és Kick-box edző portréja kesztyűben',
-    altEn: 'Portrait of Muay Thai & Kickboxing Coach Réka Szabó in boxing gloves',
-  },
-  {
-    id: 'coach-diego-silva',
-    src: 'assets-raw/candidates/bjj-5.jpg',
-    ratio: '3:4',
-    altHu: 'Diego Silva BJJ és földharc szakmai vezető tatamiportréja gi-ben',
-    altEn: 'Mat portrait of BJJ & Ground Program Lead Diego Silva in his gi',
-  },
-  {
-    id: 'coach-zsombor-toth',
-    src: 'assets-raw/candidates/wrestling-6.jpg',
-    ratio: '3:4',
-    altHu: 'Tóth Zsombor birkózás és No-Gi edző portréja a szőnyegen',
-    altEn: 'Portrait of Wrestling & No-Gi Coach Zsombor Tóth on the mat',
-  },
-  {
-    id: 'coach-noemi-horvath',
-    src: 'assets-raw/candidates2/portrait_f1-21.jpg',
-    ratio: '3:4',
-    altHu: 'Horváth Noémi erőnléti edző súlyzós edzés közbeni portréja',
-    altEn: 'Portrait of Strength & Conditioning Coach Noémi Horváth performing overhead barbell work',
-  },
-  {
-    id: 'coach-adam-farkas',
-    src: 'assets-raw/candidates5/c5-12.jpg',
-    ratio: '3:4',
-    altHu: 'Farkas Ádám MMA edző bemelegítés közbeni sportos portréja',
-    altEn: 'Athletic portrait of MMA Coach Ádám Farkas during mobility prep',
-  },
-  {
-    id: 'coach-levente-molnar',
-    src: 'assets-raw/candidates4/c4-02.jpg',
-    ratio: '3:4',
-    altHu: 'Molnár Levente ökölvívó-edző koncentrált stúdióportréja',
-    altEn: 'Focused studio portrait of Boxing Fundamentals Coach Levente Molnár',
-  },
-  {
-    id: 'coach-hana-kovacs',
-    src: 'assets-raw/candidates/portraits-6.jpg',
-    ratio: '3:4',
-    altHu: 'Kovács Hana kezdő program és kick-box edző edzőtermi portréja',
-    altEn: 'Gym portrait of Onboarding & Kickboxing Coach Hana Kovács',
   },
   {
     id: 'facility-striking-zone',
@@ -260,6 +206,59 @@ const IMAGE_SPECS = [
   },
 ];
 
+// A fiktív edzők valós személyekkel való összekapcsolásának elkerülésére nem
+// fényképet, hanem determinisztikus monogram-placeholdert használunk.
+const MONOGRAM_SPECS = [
+  {
+    id: 'coach-bence-kardos',
+    initials: 'KB',
+    altHu: 'Kardos Bence fiktív vezető állóharc-edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Head Striking Coach Bence Kardos',
+  },
+  {
+    id: 'coach-reka-szabo',
+    initials: 'SR',
+    altHu: 'Szabó Réka fiktív Muay Thai és Kick-box edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Muay Thai & Kickboxing Coach Réka Szabó',
+  },
+  {
+    id: 'coach-diego-silva',
+    initials: 'DS',
+    altHu: 'Diego Silva fiktív BJJ és földharc szakmai vezető monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional BJJ & Ground Program Lead Diego Silva',
+  },
+  {
+    id: 'coach-zsombor-toth',
+    initials: 'TZ',
+    altHu: 'Tóth Zsombor fiktív birkózás és No-Gi edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Wrestling & No-Gi Coach Zsombor Tóth',
+  },
+  {
+    id: 'coach-noemi-horvath',
+    initials: 'HN',
+    altHu: 'Horváth Noémi fiktív erőnléti edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Strength & Conditioning Coach Noémi Horváth',
+  },
+  {
+    id: 'coach-adam-farkas',
+    initials: 'FA',
+    altHu: 'Farkas Ádám fiktív MMA edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional MMA Coach Ádám Farkas',
+  },
+  {
+    id: 'coach-levente-molnar',
+    initials: 'ML',
+    altHu: 'Molnár Levente fiktív ökölvívó-edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Boxing Fundamentals Coach Levente Molnár',
+  },
+  {
+    id: 'coach-hana-kovacs',
+    initials: 'KH',
+    altHu: 'Kovács Hana fiktív kezdő program és kick-box edző monogramos helyőrző portréja',
+    altEn: 'Generated monogram placeholder portrait for fictional Onboarding & Kickboxing Coach Hana Kovács',
+  },
+];
+
 const targetDims = {
   '16:9': { small: [640, 360], large: [1280, 720] },
   '4:3': { small: [640, 480], large: [1280, 960] },
@@ -270,7 +269,7 @@ const tsEntries = [];
 const docRows = [];
 
 for (const spec of IMAGE_SPECS) {
-  const srcPath = spec.srcAbs || path.join(root, spec.src);
+  const srcPath = path.join(root, spec.src);
   if (!fs.existsSync(srcPath)) {
     throw new Error(`Missing source image: ${srcPath}`);
   }
@@ -302,6 +301,7 @@ for (const spec of IMAGE_SPECS) {
     width: lw,
     height: lh,
     aspectRatio: spec.ratio,
+    ...(meta.kind ? { kind: meta.kind } : {}),
     sourceLabel,
     sourceUrl,
     license,
@@ -313,9 +313,29 @@ for (const spec of IMAGE_SPECS) {
   );
 }
 
+for (const spec of MONOGRAM_SPECS) {
+  tsEntries.push({
+    id: spec.id,
+    alt: { hu: spec.altHu, en: spec.altEn },
+    width: 960,
+    height: 1280,
+    aspectRatio: '3:4',
+    kind: 'monogram',
+    initials: spec.initials,
+    sourceLabel: 'Generated monogram',
+    sourceUrl: 'Generated locally for APEX Combat Club portfolio',
+    license: 'GENERATED ORIGINAL PROJECT ASSET',
+    author: 'APEX Design System',
+  });
+  docRows.push(
+    `| \`${spec.id}\` | 3:4 (960×1280) | Generated monogram | APEX Design System | GENERATED ORIGINAL PROJECT ASSET | Generated locally for APEX Combat Club portfolio |`
+  );
+}
+
 const tsContent = `import type { ImageAssetMeta } from '../types';
 
-// Helyileg optimalizált (AVIF + WebP, 640px és 1280px) sportfotó-metaadatok és források.
+// Helyileg optimalizált (AVIF + WebP, 640px és 1280px) sportfotó-metaadatok,
+// valamint a fiktív edzők bináris fájl nélküli monogram-placeholderei.
 export const IMAGE_ASSETS: Record<string, ImageAssetMeta> = ${JSON.stringify(
   Object.fromEntries(tsEntries.map((e) => [e.id, e])),
   null,
@@ -327,12 +347,16 @@ fs.writeFileSync(path.join(root, 'src/content/images.ts'), tsContent);
 
 const docContent = `# Képanyagok és forrásdokumentáció
 
-Az APEX Combat Club portfólióoldalán használt 32 sportfotó helyben tárolt, több felbontásban (640px és 1280px) optimalizált **AVIF** és **WebP** formátumban érhető el a \`public/images/\` mappában.
+Az APEX Combat Club portfólióoldalán használt 32 vizuális elem közül 24 sportfotó helyben tárolt, több felbontásban (640px és 1280px) optimalizált **AVIF** és **WebP** formátumban érhető el a \`public/images/\` mappában. A nyolc fiktív edzői profilhoz nem valós személyek fényképe, hanem determinisztikusan generált **monogram-placeholder** tartozik, amelyet a felület CSS-sel rajzol.
+
+## Licencfeltételek és kötelező forrásmegjelölés
+A gyűjtemény CC0, Public Domain, CC BY és CC BY-SA licencű fotókat, valamint saját generált asszetteket tartalmaz. CC BY és CC BY-SA esetén a szerző, a licenc és az eredeti forrás feltüntetése kötelező; a CC BY-SA képek feldolgozott (monokróm, kivágott) változatai ugyanezen licenc alatt maradnak. CC0 / Public Domain esetén a feltüntetés nem kötelező, de a teljesség kedvéért itt is szerepel. Az AI-val generált és a monogramos elemek az APEX Combat Club portfólió saját, eredeti asszsetjei.
 
 ## Vizsgált minőségi és etikai szempontok
-- Minden kép anatómiailag életszerű, valós sport- vagy edzőtermi környezetet mutat be.
+- Minden fotó anatómiailag életszerű, valós sport- vagy edzőtermi környezetet mutat be.
 - Nem szerepelnek véres sérülések, utcai jelenetek vagy erőszakot romantizáló kompozíciók.
-- A generatív képmotor kvótakorlátja miatt 1 db egyedi AI-stúdiófotó mellett 31 db ellenőrzött, kereskedelmi és átdolgozási engedéllyel rendelkező (CC0 / Public Domain / CC-BY / CC-BY-SA) fotó került feldolgozásra az Openverse / Wikimedia Commons / Flickr / Rawpixel / StockSnap katalógusából, egységes nagy kontrasztú monokróm tónuskezeléssel.
+- Az edzők fiktív személyek. Etikai okból valós emberek portréit nem társítjuk kitalált szakmai életrajzokhoz; helyettük monogramos helyőrzőket használunk.
+- A 24 sportfotóból 23 ellenőrzött, kereskedelmi és átdolgozási engedéllyel rendelkező (CC0 / Public Domain / CC-BY / CC-BY-SA) fotó, valamint 1 db egyedi AI-stúdiófotó került feldolgozásra az Openverse / Wikimedia Commons / Flickr / StockSnap katalógusából, egységes nagy kontrasztú monokróm tónuskezeléssel.
 
 ## Teljes képlista és licencnyilvántartás
 
@@ -343,4 +367,6 @@ ${docRows.join('\n')}
 
 fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(root, 'docs/IMAGE_SOURCES.md'), docContent);
-console.log(`Processed ${IMAGE_SPECS.length} image sets (${IMAGE_SPECS.length * 4} optimized files) into public/images/`);
+console.log(
+  `Processed ${IMAGE_SPECS.length} photo sets (${IMAGE_SPECS.length * 4} optimized files) + ${MONOGRAM_SPECS.length} generated monogram placeholders.`
+);
