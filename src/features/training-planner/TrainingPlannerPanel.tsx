@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarCheck, Download, Share2, Trash2 } from 'lucide-react';
 import { MEMBERSHIPS, getDisciplineById } from '../../content';
@@ -25,6 +25,10 @@ export function TrainingPlannerPanel({ weekOccurrences }: TrainingPlannerPanelPr
     persistenceEnabled,
     setPersistenceEnabled,
   } = usePlannerStore();
+
+  useEffect(() => {
+    usePlannerStore.getState().hydrateFromStorage();
+  }, []);
 
   const selectedOccurrences = weekOccurrences.filter((occ) =>
     selectedOccurrenceIds.includes(occ.occurrenceId)

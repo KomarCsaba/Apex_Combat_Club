@@ -1,7 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const FIXED_NOW_ISO = '2026-12-02T17:00:00+01:00';
+
+// A prerenderelt oldalak lazy route-chunkokon hydrálódnak; a tesztinterakcióknak
+// meg kell várniuk a hidrációt, különben a beírt adatok elveszhetnek.
+async function gotoApp(page: Page, url: string) {
+  await page.goto(url);
+  await page.waitForLoadState('networkidle');
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((iso) => {
@@ -14,7 +21,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
     page,
     isMobile,
   }) => {
-    await page.goto('/hu');
+    await gotoApp(page, '/hu');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('A FEGYELEM FORMÁL.');
     await expect(page.getByTestId('home-next-class')).toContainText('17:30');
 
@@ -39,7 +46,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
   }) => {
     test.skip(isMobile, 'Desktop schedule grid & planner test');
 
-    await page.goto('/hu/schedule');
+    await gotoApp(page, '/hu/schedule');
     // 49 recurring + 1 special workshop on 2026-12-05 = 50
     await expect(page.getByTestId('schedule-count')).toContainText('50');
 
@@ -75,6 +82,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
     // Enable localStorage persistence and reload
     await page.getByLabel(/Mentés helyben/i).check();
     await page.reload();
+    await page.waitForLoadState('networkidle');
     await expect(page.getByText(/Időpont-ütközés észlelve/i)).toBeVisible();
 
     // Verify .ics download trigger
@@ -91,14 +99,14 @@ test.describe('APEX Combat Club E2E Suite', () => {
   test('14-16: Coaches catalog, individual coach profile, and interactive membership comparison', async ({
     page,
   }) => {
-    await page.goto('/hu/coaches');
+    await gotoApp(page, '/hu/coaches');
     await page.getByPlaceholder(/Keresés név/i).fill('Kardos');
     await expect(page.getByText('1 edző megjelenítve')).toBeVisible();
     await page.getByRole('link', { name: 'Kardos Bence' }).first().click();
     await expect(page).toHaveURL(/\/hu\/coaches\/bence-kardos$/);
     await expect(page.getByText(/Heti órarendi foglalkozások/i)).toBeVisible();
 
-    await page.goto('/hu/memberships');
+    await gotoApp(page, '/hu/memberships');
     await page.getByTestId('compare-toggle-performance').click();
     await expect(page.getByTestId('compare-toggle-performance')).toHaveAttribute(
       'aria-pressed',
@@ -109,7 +117,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
   test('17-18: Complete 5-step Membership Finder flow and deterministic recommendation', async ({
     page,
   }) => {
-    await page.goto('/hu/membership-finder');
+    await gotoApp(page, '/hu/membership-finder');
     await page.getByTestId('finder-goal-technique').click();
     await page.getByTestId('finder-next-btn').click();
 
@@ -134,7 +142,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
       if (req.method() === 'POST') networkPosts.push(req.url());
     });
 
-    await page.goto('/hu/trial');
+    await gotoApp(page, '/hu/trial');
     await page.getByTestId('trial-disc-boxing').click();
     await page.getByTestId('trial-next-1').click();
 
@@ -166,7 +174,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
   });
 
   test('22: Interactive SVG facility floorplan updates detail panel', async ({ page }) => {
-    await page.goto('/hu/facilities');
+    await gotoApp(page, '/hu/facilities');
     const detail = page.getByTestId('facility-detail-panel');
     await expect(detail).toContainText('Striking Zone');
 
@@ -180,13 +188,13 @@ test.describe('APEX Combat Club E2E Suite', () => {
   }) => {
     test.skip(!isMobile, 'Mobile-only viewport test');
 
-    await page.goto('/hu');
+    await gotoApp(page, '/hu');
     await page.getByTestId('mobile-menu-toggle').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.goto('/hu/schedule');
+    await gotoApp(page, '/hu/schedule');
     // Mobile defaults to daily list view with tablist
     await expect(page.getByRole('tablist')).toBeVisible();
   });
@@ -197,7 +205,7 @@ test.describe('APEX Combat Club E2E Suite', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     for (const route of ['/hu', '/hu/disciplines', '/hu/schedule', '/hu/memberships', '/hu/trial', '/hu/facilities']) {
-      await page.goto(route);
+      await gotoApp(page, route);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .analyze();
@@ -205,19 +213,19 @@ test.describe('APEX Combat Club E2E Suite', () => {
     }
 
     // Verify skip link reachable via Tab
-    await page.goto('/hu');
+    await gotoApp(page, '/hu');
     await page.keyboard.press('Tab');
     const skipLink = page.getByRole('link', { name: /Ugrás a fő tartalomhoz/i });
     await expect(skipLink).toBeFocused();
   });
 
   test('29-30: Direct subpage load and custom 404 route handling', async ({ page }) => {
-    await page.goto('/en/journal/hogyan-valasszuk-ki-az-elso-kuzdosportunkat');
+    await gotoApp(page, '/en/journal/hogyan-valasszuk-ki-az-elso-kuzdosportunkat');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       /How to Choose Your First Combat Sport/i
     );
 
-    await page.goto('/hu/non-existent-subpage-xyz');
+    await gotoApp(page, '/hu/non-existent-subpage-xyz');
     await expect(page.getByText('404')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/nem található/i);
   });

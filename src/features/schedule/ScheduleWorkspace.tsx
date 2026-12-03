@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Calendar,
@@ -61,25 +61,39 @@ export function ScheduleWorkspace() {
     []
   );
 
-  const initialParsed = useMemo(
-    () => parseScheduleSearchParams(searchParams, validSets),
-    [searchParams, validSets]
-  );
-
-  const [filters, setFilters] = useState<ScheduleFilters>(initialParsed.filters);
-  const [weekStartIso, setWeekStartIso] = useState<string>(
-    () => initialParsed.weekStartIso ?? getWeekStartBudapest(now, 0)
+  // A szerver az URL-paraméterek nélkül, alapértelmezett weekly nézettel
+  // prerenderel, ezért az első kliensrender is csak az alapértelmezett állapotot
+  // mutathatja; a paramétereket és a mobil nézetet hydration után alkalmazzuk.
+  const [filters, setFilters] = useState<ScheduleFilters>({ ...DEFAULT_SCHEDULE_FILTERS });
+  const [weekStartIso, setWeekStartIso] = useState<string>(() =>
+    getWeekStartBudapest(now, 0)
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [view, setView] = useState<'weekly' | 'daily'>(() => {
-    if (searchParams.get('view')) return initialParsed.view;
-    if (typeof window !== 'undefined' && window.innerWidth < 768) return 'daily';
-    return 'weekly';
-  });
-  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(
-    initialParsed.filters.dayOfWeek !== 'all' ? initialParsed.filters.dayOfWeek : todayDay
-  );
+  const [view, setView] = useState<'weekly' | 'daily'>('weekly');
+  const [selectedDay, setSelectedDay] = useState<DayOfWeek>(todayDay);
+  const [urlParamsApplied, setUrlParamsApplied] = useState(false);
+  const didInitFromUrl = useRef(false);
   const [activeOccurrence, setActiveOccurrence] = useState<ClassOccurrence | null>(null);
+
+  useEffect(() => {
+    if (didInitFromUrl.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      didInitFromUrl.current = true;
+      if (searchParams.size > 0) {
+        const parsed = parseScheduleSearchParams(searchParams, validSets, now);
+        setFilters(parsed.filters);
+        setWeekStartIso(parsed.weekStartIso ?? getWeekStartBudapest(now, 0));
+        setView(parsed.view);
+        setSelectedDay(
+          parsed.filters.dayOfWeek !== 'all' ? parsed.filters.dayOfWeek : todayDay
+        );
+      } else if (window.innerWidth < 768) {
+        setView('daily');
+      }
+      setUrlParamsApplied(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [searchParams, validSets, now, todayDay]);
 
   // Megosztható edzésterv ?plan=id1,id2 paraméter betöltése ha jelen van.
   useEffect(() => {
@@ -95,8 +109,11 @@ export function ScheduleWorkspace() {
     }
   }, [searchParams, setSelectedOccurrences]);
 
-  // URL paraméterek frissítése a szűrések és a hétváltás alapján.
+  // URL paraméterek frissítése a szűrések és a hétváltás alapján. Az első
+  // kiírást csak az URL-paraméterek alkalmazása után végezzük, különben a
+  // megosztott link paraméterei elvesznének.
   useEffect(() => {
+    if (!urlParamsApplied) return;
     const next = new URLSearchParams();
     if (filters.disciplineId !== 'all') next.set('discipline', filters.disciplineId);
     if (filters.coachId !== 'all') next.set('coach', filters.coachId);
@@ -112,7 +129,7 @@ export function ScheduleWorkspace() {
     if (view === 'daily') next.set('view', 'daily');
 
     setSearchParams(next, { replace: true });
-  }, [filters, weekStartIso, view, setSearchParams]);
+  }, [filters, weekStartIso, view, urlParamsApplied, setSearchParams]);
 
   const currentWeekStartIso = useMemo(() => getWeekStartBudapest(now, 0), [now]);
   const weekDates = useMemo(() => getWeekDates(weekStartIso), [weekStartIso]);

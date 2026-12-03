@@ -27,6 +27,11 @@ await build({
 const serverModule = await import(pathToFileURL(path.join(ssrDir, 'entry-server.mjs')).href);
 const { renderRoute } = serverModule;
 
+// A statikus build egyetlen "most" időpontot használ az összes prerenderelt oldalhoz,
+// és ugyanazt a kliens hydration is olvassa a head metaadatból.
+const buildTimeIso = new Date().toISOString();
+globalThis.__APEX_BUILD_TIME__ = buildTimeIso;
+
 // Kinyerjük a dinamikus slugokat közvetlenül a forrásfájlokból regexszel/betöltéssel
 const readSlugs = (filePath) => {
   const txt = fs.readFileSync(path.join(root, filePath), 'utf8');
@@ -174,6 +179,7 @@ function buildHtmlFile(urlPath, locale, segment) {
     : '';
 
   const headTags = `
+    <meta name="apex-build-time" content="${buildTimeIso}" />
     <meta name="robots" content="${robotsContent}" />
     <title>${escapeHtml(meta.title)}</title>
     <meta name="description" content="${escapeHtml(meta.desc)}" />
@@ -199,12 +205,21 @@ sitemapUrls.push(`${SITE_URL}/`);
 for (const locale of ['hu', 'en']) {
   for (const segment of baseSegments) {
     const urlPath = segment ? `/${locale}/${segment}` : `/${locale}`;
-    const targetDir = path.join(distDir, locale, segment);
-    fs.mkdirSync(targetDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(targetDir, 'index.html'),
-      buildHtmlFile(urlPath, locale, segment)
-    );
+    const html = buildHtmlFile(urlPath, locale, segment);
+    // Két kimenet: a könyvtár-index (/{seg}/) és a lapos .html ({/seg.html}).
+    // A lapos fájl kell a kiterjesztés nélküli clean URL-ekhez (pl. a Vite
+    // preview htmlFallbackMiddleware-e a pathname + '.html' kombinációt keresi),
+    // a könyvtár-index pedig a percsomagolt hostokhoz marad kompatibilis.
+    if (segment) {
+      const targetDir = path.join(distDir, locale, segment);
+      fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(path.join(targetDir, 'index.html'), html);
+      fs.writeFileSync(path.join(distDir, locale, `${segment}.html`), html);
+    } else {
+      fs.writeFileSync(path.join(distDir, `${locale}.html`), html);
+      fs.mkdirSync(path.join(distDir, locale), { recursive: true });
+      fs.writeFileSync(path.join(distDir, locale, 'index.html'), html);
+    }
     sitemapUrls.push(`${SITE_URL}${urlPath}`);
   }
 }

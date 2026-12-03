@@ -1,10 +1,12 @@
 # Lighthouse teljesítmény- és minőségmérés
 
-Ez a dokumentum a 2026-12-02-i Lighthouse mérés eredményeit rögzíti. A cél a mérési módszer, a kapott pontszámok és a következő lépések visszakereshető dokumentálása.
+Ez a dokumentum a 2026-12-02-i Lighthouse mérések eredményeit rögzíti. A cél a mérési módszer, a kapott pontszámok és a következő lépések visszakereshető dokumentálása.
+
+A dokumentum **két mérési kört** tartalmaz: az első a hydrationhiba (`React #418`) javítása előtti állapotot, a második a javítás utáni újramérést mutatja be.
 
 ## Mérési környezet és módszer
 
-- **Lighthouse:** 13.6.0
+- **Lighthouse:** 13.7.0 (az első mérés 13.6.0-cal készült)
 - **Node.js:** v26.13.0
 - **npm:** 11.20.0
 - **Szerver:** `npm run build` után `npm run preview -- --port 4173 --host 127.0.0.1`
@@ -35,7 +37,43 @@ npx lighthouse http://127.0.0.1:4173/hu \
 
 Desktop nézethez a `--preset=desktop` kapcsoló adható hozzá. Az órarend mobil URL-je a `view=daily` paramétert is tartalmazta, az ütemező pedig a `?week=2026-11-30` rögzített tesztadatot kapta. A generált HTML és JSON riportok a `docs/lighthouse/` könyvtárba kerülnek, amely gitignore-olt generált kimenet.
 
-## Eredmények
+## Eredmények — második mérés (hydrationjavítás után, 2026-12-02)
+
+### Kategóriapontszámok
+
+| Jelentés | Útvonal / nézet | Performance | Accessibility | Best Practices | SEO |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `home-mobile` | `/hu` mobil | 96 | 96 | 100 | 66 |
+| `home-desktop` | `/hu` desktop | 99 | 96 | 100 | 66 |
+| `schedule-mobile` | `/hu/schedule?week=2026-11-30&view=daily` mobil | 96 | 98 | 100 | 63 |
+| `schedule-desktop` | `/hu/schedule?week=2026-11-30` desktop | 100 | 93 | 100 | 63 |
+| `membership-finder-mobile` | `/hu/membership-finder` mobil | 100 | 100 | 100 | 63 |
+
+A pontszámok 0–100 közötti egész értékek.
+
+### Web Vitals és erőforrásadatok
+
+| Jelentés | FCP | LCP | TBT | CLS | Speed Index | Teljes letöltés | Becsült fel nem használt JS |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `home-mobile` | 0.8 s | 1.6 s | 200 ms | 0.029 | 2.7 s | 984 KiB | 83 KiB |
+| `home-desktop` | 0.4 s | 0.6 s | 20 ms | 0.049 | 0.8 s | 892 KiB | 83 KiB |
+| `schedule-mobile` | 0.8 s | 0.8 s | 230 ms | 0.006 | 2.0 s | 537 KiB | 85 KiB |
+| `schedule-desktop` | 0.4 s | 0.4 s | 10 ms | 0.002 | 0.7 s | 537 KiB | 87 KiB |
+| `membership-finder-mobile` | 0.8 s | 0.8 s | 40 ms | 0 | 2.1 s | 431 KiB | 94 KiB |
+
+### Összevetés az első méréssel
+
+| Jelentés | Performance | LCP | TBT | CLS | Konzolhibák |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `home-mobile` | 43 → 96 | 7.1 s → 1.6 s | 3,210 ms → 200 ms | 0 → 0.029 | #418 → 0 |
+| `home-desktop` | 58 → 99 | 1.5 s → 0.6 s | 320 ms → 20 ms | 0.556 → 0.049 | #418 → 0 |
+| `schedule-mobile` | 56 → 96 | 6.9 s → 0.8 s | 770 ms → 230 ms | 0 → 0.006 | #418 → 0 |
+| `schedule-desktop` | 74 → 100 | 1.3 s → 0.4 s | 10 ms → 10 ms | 0.556 → 0.002 | #418 → 0 |
+| `membership-finder-mobile` | 79 → 100 | 5.5 s → 0.8 s | 110 ms → 40 ms | 0.029 → 0 | #418 → 0 |
+
+A `React #418` hydration hiba minden mérésből eltűnt, és a teljesítmény javulása szerint a korábbi alacsony pontszámok fő oka a sikertelen hidráció utáni kliensoldali újrarenderelés volt.
+
+## Első mérés (hydrationjavítás előtt, 2026-12-02)
 
 ### Kategóriapontszámok
 
@@ -47,8 +85,6 @@ Desktop nézethez a `--preset=desktop` kapcsoló adható hozzá. Az órarend mob
 | `schedule-desktop` | `/hu/schedule?week=2026-11-30` desktop | 74 | 93 | 96 | 63 |
 | `membership-finder-mobile` | `/hu/membership-finder` mobil | 79 | 100 | 96 | 63 |
 
-A pontszámok 0–100 közötti egész értékek.
-
 ### Web Vitals és erőforrásadatok
 
 | Jelentés | FCP | LCP | TBT | CLS | Speed Index | Teljes letöltés | Becsült fel nem használt JS |
@@ -59,7 +95,18 @@ A pontszámok 0–100 közötti egész értékek.
 | `schedule-desktop` | 0.5 s | 1.3 s | 10 ms | 0.556 | 0.9 s | 908 KiB | 84 KiB |
 | `membership-finder-mobile` | 0.9 s | 5.5 s | 110 ms | 0.029 | 1.7 s | 975 KiB | 88 KiB |
 
-## Fő megállapítások
+## A hydrationhiba kivizsgálása és javítása
+
+A `React #418` hiba két egymást erősítő okból származott:
+
+1. **Hiányzó lapos `.html` fájlok:** a prerender csak `/{oldal}/index.html` fájlokat állított elő. A kiterjesztés nélküli clean URL-eket (pl. `/hu/about`) a `vite preview` — és hasonlóan más statikus hostok — az `index.html` fallbackre írták át, így a főoldal HTML-je töltődött be minden aloldalhoz, miközben a kliens a tényleges oldalt renderelte.
+2. **URL-paraméterek a kezdeti állapotban:** az órarend és a próbaedzés-felület a `useState` inicializálásakor már beolvasta a keresési paramétereket (`?view=daily`, `?discipline=`, `?occurrence=`, `?week=`), miközben a szerver a paraméterek nélküli HTML-t adta. A megosztott linkek így szintén hibát okoztak.
+
+A kiegészítő javítások: egységes buildidőbélyeg (`apex-build-time` meta + `useSyncExternalStore` a `useNowBudapest` hookban), a `plannerStore` localStorage-hydratációjának halasztása, valamint a lusta route-ok `Suspense`-kezelésének egységesítése.
+
+A javítás óta az `e2e/hydration.spec.ts` mind a 77 prerenderelt oldalt (összesen 156 teszt, desktop + mobil) ellenőrzi, és a `scripts/prerender.mjs` minden route-hoz mindkét fájlformátumot (`index.html` és lapos `.html`) is előállít.
+
+## Fő megállapítások (második mérés alapján)
 
 ### SEO
 
@@ -67,33 +114,28 @@ Minden jelentésben az `is-crawlable` audit hibát jelez, mert a build demonstr�
 
 ### Best Practices
 
-Minden útvonalon egy `errors-in-console` audit bukik el. A konzolhiba minifikált React `#418` hydration hibára utal, ami arra enged következtetni, hogy a prerenderelt HTML és a kliensoldali React render között eltérés van. Ez külön vizsgálatot igényel, mert a pontszámcsökkenésen túl valódi hydrationhibát is jelezhet.
+Mind a öt mérés 100 pontot kap. A korábbi `errors-in-console` hibát okozó `React #418` konzolhiba eltűnt.
 
 ### Accessibility
 
-- **`label-content-name-mismatch`:** minden mérésben 2 elem. A fejléc logójának `aria-label="APEX Combat Club"` értéke és a nyelvváltó `aria-label="Nyelvváltás angolra"` értéke nem fedi le teljesen a látható szöveget a Lighthouse szabálya szerint.
-- **`color-contrast`:** a főoldalon 12, az asztali órarenden 5 elem. Például a sportágkódok `text-[#101210]/55` szövege fehér háttéren 4.13:1 kontrasztot ad, miközben 4.5:1 kellene.
+- **`label-content-name-mismatch`:** a fejléc logójának `aria-label="APEX Combat Club"` értéke és a nyelvváltó `aria-label` értéke nem fedi le teljesen a látható szöveget a Lighthouse szabálya szerint.
+- **`color-contrast`:** a főoldal „ma teljesített edzések” listáján a coachnevek `opacity-65` halványítás miatt 3.42:1 kontrasztot adnak (#929991/#636862 a #0B0D0C hátteren, 4.5:1 kellene). Ez az `e2e/apex.spec.ts` 26–28-as axe-core tesztjében is megjelenik.
 - **`heading-order`:** a mobil órarend 1 hibát jelez; a napi nézetben `h3` szintlépés fordul elő.
 - **`target-size`:** az asztali órarend 34 interaktív elemet jelez, ahol az „edzés hozzáadása” gombok 22×22 px méretűek, az ajánlott 24×24 px alatt.
 
 ### Performance
 
-- A leggyengébb eredmény a mobil főoldal: **43** pont, 7.1 s LCP és 3.21 s TBT.
-- A mobil oldalakon a fő szűk keresztmetszet a JavaScript-végrehajtás és a főszál-munka: a főoldalon a main-thread munka 5.7 s.
-- A legnagyobb fel nem használt JS-mentés a `vendor-react` és `vendor-motion` chunkokban van, összesen körülbelül 81–88 KiB.
-- Asztali főoldalon és asztali órarenden a CLS 0.556, amit a Lighthouse a footer layout shiftjeként azonosít.
-- A teljes oldal súlya 891–983 KiB között mozog; a legnagyobb egyedi erőforrások a hero/kategória képek és a React/Motion vendor bundle-ök.
-
-A főoldali LCP elem a hero sportfotó, az órarendnél és a bérletválasztónál szöveges heroelem. A hero kép már `fetchpriority="high"` és `loading="eager"` attribútumot kap, így a következő javítás elsősorban a render késleltetését és a főszál terhelését célozza.
+- A mobil főoldal LCP 1.6 s, TBT 200 ms — a korábbi 7.1 s / 3,210 ms radikális javulás.
+- A legnagyobb fel nem használt JS-mentés a `vendor-react` és `vendor-motion` chunkokban van, körülbelül 83–94 KiB.
+- A teljes oldal súlya 431–984 KiB között mozog; a legnagyobb egyedi erőforrások a hero/kategória képek és a React/Motion vendor bundle-ök.
 
 ### Agentic Browsing (kísérleti kategória)
 
-A Lighthouse 13.6.0 kísérleti `Agentic Browsing` kategóriájának eredményei: `home-mobile` 50, `home-desktop` 28, `schedule-mobile` 50, `schedule-desktop` 28, `membership-finder-mobile` 50. A legfontosabb hiányosságok a `llms.txt` és az ARD manifest hiánya; a WebMCP auditok nem alkalmazhatók. Mivel ez kísérleti kategória, a fő értékelésben nem számítottuk bele a klasszikus négy kategóriába.
+A Lighthouse 13.7.0 kísérleti `Agentic Browsing` kategóriájának eredménye minden mérésben 50. A legfontosabb hiányosságok a `llms.txt` és az ARD manifest hiánya; a WebMCP auditok nem alkalmazhatók. Mivel ez kísérleti kategória, a fő értékelésben nem számítottuk bele a klasszikus négy kategóriába.
 
 ## Prioritált következő lépések
 
-1. **Hydrationhiba kivizsgálása:** azonosítani kell a React `#418` konzolhiba forrását a prerender és a kliens render között.
-2. **Mobil teljesítmény:** csökkenteni a main-thread munkát, a motion/react vendor bundle fel nem használt részét, és a hero kép render késleltetését.
-3. **CLS javítása:** a desktop footer layout shift okát meg kell szüntetni a 0.556-os CLS csökkentésével.
-4. **Accessibility javítások:** színkontraszt, `aria-label`/látható szöveg összhang, címszint-rend és 24×24 px touch target méret.
-5. **Újramérés:** minden érdemi változás után újra kell futtatni ugyanazokat a Lighthouse parancsokat, és frissíteni ezt a táblázatot.
+1. **Accessibility javítások:** a `opacity-65` coachnév-lista kontrasztja, a `aria-label`/látható szöveg összhang, a címszint-rend és a 24×24 px touch target méret — ezek az egyetlen megmaradt automatikus minőségi hiányosságok.
+2. **Bundle-méretek:** a `vendor-react` és `vendor-motion` fel nem használt részeinek (~83–94 KiB) csökkentése.
+3. **SEO/indexelhetőség:** éles üzembe helyezéskor a `VITE_SITE_URL` és `VITE_ALLOW_INDEXING` beállítása.
+4. **Újramérés:** minden érdemi változás után újra kell futtatni ugyanazokat a Lighthouse parancsokat, és frissíteni ezt a táblázatot.

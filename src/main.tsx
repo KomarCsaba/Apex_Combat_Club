@@ -7,9 +7,14 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
-import './i18n';
+import i18n from './i18n';
 import './styles/index.css';
 import { App } from './App';
+
+const initialLocale = window.location.pathname.startsWith('/en') ? 'en' : 'hu';
+if (i18n.language !== initialLocale) {
+  void i18n.changeLanguage(initialLocale);
+}
 
 const rootElement = document.getElementById('root')!;
 const app = (

@@ -51,28 +51,34 @@ export function TrialBookingWizard() {
     );
   }, [now]);
 
-  // URL paraméterek biztonságos előválasztása (?discipline=...&occurrence=...)
-  const initialDiscipline = useMemo(() => {
-    const paramDisc = searchParams.get('discipline');
-    if (paramDisc && DISCIPLINES.some((d) => d.id === paramDisc || d.slug === paramDisc)) {
-      return DISCIPLINES.find((d) => d.id === paramDisc || d.slug === paramDisc)!.id;
-    }
-    return 'undecided';
-  }, [searchParams]);
-
-  const initialOccurrence = useMemo(() => {
-    const paramOcc = searchParams.get('occurrence');
-    if (paramOcc && upcomingTrialOccurrences.some((o) => o.occurrenceId === paramOcc)) {
-      return paramOcc;
-    }
-    return '';
-  }, [searchParams, upcomingTrialOccurrences]);
-
-  const [step, setStep] = useState<number>(initialOccurrence ? 3 : 1);
-  const [disciplineId, setDisciplineId] = useState<string>(initialDiscipline);
+  // A szerver az URL-paraméterek nélkül prerenderel, ezért az első kliensrender
+  // sem veheti figyelembe a ?discipline=/?occurrence= előválasztást; azt csak
+  // hydration után alkalmazzuk.
+  const [step, setStep] = useState<number>(1);
+  const [disciplineId, setDisciplineId] = useState<string>('undecided');
   const [experienceLevel, setExperienceLevel] =
     useState<TrialExperienceLevel>('complete-beginner');
-  const [selectedOccurrenceId, setSelectedOccurrenceId] = useState<string>(initialOccurrence);
+  const [selectedOccurrenceId, setSelectedOccurrenceId] = useState<string>('');
+  const didInitParams = useRef(false);
+
+  useEffect(() => {
+    if (didInitParams.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      didInitParams.current = true;
+      const paramDisc = searchParams.get('discipline');
+      if (paramDisc && DISCIPLINES.some((d) => d.id === paramDisc || d.slug === paramDisc)) {
+        setDisciplineId(
+          DISCIPLINES.find((d) => d.id === paramDisc || d.slug === paramDisc)!.id
+        );
+      }
+      const paramOcc = searchParams.get('occurrence');
+      if (paramOcc && upcomingTrialOccurrences.some((o) => o.occurrenceId === paramOcc)) {
+        setSelectedOccurrenceId(paramOcc);
+        setStep(3);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [searchParams, upcomingTrialOccurrences]);
   const [confirmedSnapshot, setConfirmedSnapshot] = useState<{
     disciplineLabel: string;
     classTitle: string;

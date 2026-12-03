@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { renderToString } from 'react-dom/server';
 import { Route, Routes, StaticRouter } from 'react-router-dom';
 import i18n from './i18n';
@@ -21,6 +22,7 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { PersonalTrainingPage } from './pages/PersonalTrainingPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { TrialPage } from './pages/TrialPage';
+import { RouteLoader } from './app/RouteLoader';
 
 // Szinkron SSR belépési pont a build-idejű statikus HTML prerendereléshez.
 export function renderRoute(url: string): string {
@@ -30,7 +32,8 @@ export function renderRoute(url: string): string {
   return renderToString(
     <StaticRouter location={url}>
       <PageShell>
-        <Routes>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
           <Route path="/" element={<HomePage />} />
           {(['hu', 'en'] as const).map((lng) => (
             <Route key={lng} path={`/${lng}`}>
@@ -57,6 +60,7 @@ export function renderRoute(url: string): string {
           ))}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </PageShell>
     </StaticRouter>
   );

@@ -15,9 +15,10 @@ interface PlannerState extends StoredPlannerPayload {
   clearPlan: () => void;
   setPreferredView: (view: 'weekly' | 'daily') => void;
   setPersistenceEnabled: (enabled: boolean) => void;
+  hydrateFromStorage: () => void;
 }
 
-function readInitialStorage(): StoredPlannerPayload {
+function readStoredPlannerPayload(): StoredPlannerPayload {
   if (typeof window === 'undefined') {
     return { selectedOccurrenceIds: [], preferredView: 'weekly', persistenceEnabled: false };
   }
@@ -62,11 +63,20 @@ function persistIfEnabled(state: StoredPlannerPayload) {
   }
 }
 
-const initial = readInitialStorage();
+// A tárolt állapotot csak hydration után töltjük be, hogy a szerver- és a kliensoldali
+// első render ugyanazt az üres alapállapotot lássa.
+const initial: StoredPlannerPayload = {
+  selectedOccurrenceIds: [],
+  preferredView: 'weekly',
+  persistenceEnabled: false,
+};
 
 // Megosztott állapot a személyes heti edzéstervezőhöz (LocalStorage opcióval).
 export const usePlannerStore = create<PlannerState>((set, get) => ({
   ...initial,
+  hydrateFromStorage: () => {
+    set(readStoredPlannerPayload());
+  },
   toggleOccurrence: (occurrenceId) => {
     const current = get().selectedOccurrenceIds;
     const next = current.includes(occurrenceId)

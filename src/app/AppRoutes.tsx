@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageShell } from '../components/layout/PageShell';
+import { RouteLoader } from './RouteLoader';
 
 // Útvonal-alapú code splitting minden oldalhoz.
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })));
@@ -52,14 +53,6 @@ const ContactPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
-
-function RouteLoader() {
-  return (
-    <div className="mx-auto max-w-[1440px] px-4 py-24 text-center text-xs font-bold uppercase tracking-widest text-[#929991]">
-      APEX // LOADING...
-    </div>
-  );
-}
 
 function localizedRouteBlock(prefix: 'hu' | 'en') {
   const wrap = (Component: ComponentType) => <Component />;
